@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1a1440">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Лумис: Звёздный дождь</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; overflow:hidden; touch-action:none;
+    font-family:'Segoe UI',system-ui,sans-serif; user-select:none; -webkit-user-select:none; }
+  body { background:linear-gradient(180deg,#0d0a2e 0%,#241a5e 55%,#4a2a7a 100%); position:fixed; inset:0; }
+
+  .sky { position:absolute; inset:0; pointer-events:none; }
+  .sky i { position:absolute; background:#fff; border-radius:50%; opacity:.7; animation:tw 3s infinite; }
+  @keyframes tw { 50% { opacity:.15; } }
+
+  .hud { position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between;
+    align-items:flex-start; padding:10px 14px; z-index:30; pointer-events:none; color:#fff;
+    font-weight:600; text-shadow:0 2px 6px rgba(0,0,0,.6); font-size:15px; }
+  .hud .col { pointer-events:none; line-height:1.5; }
+  .hearts { font-size:17px; letter-spacing:1px; }
+  #pauseBtn { pointer-events:auto; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.35);
+    color:#fff; font-size:18px; width:42px; height:42px; border-radius:12px; }
+
+  #goalBar { position:absolute; top:0; left:0; height:4px; background:linear-gradient(90deg,#ffd76e,#ff9d3c);
+    width:0%; transition:width .3s; z-index:31; border-radius:0 3px 3px 0; }
+
+  .screen { position:absolute; inset:0; z-index:50; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; color:#fff;
+    background:rgba(10,7,35,.88); backdrop-filter:blur(4px); padding:24px; }
+  .hidden { display:none; }
+  .screen h1 { font-size:34px; margin-bottom:6px;
+    background:linear-gradient(90deg,#ffd76e,#ff9d6e,#7ee8fa); -webkit-background-clip:text;
+    background-clip:text; color:transparent; }
+  .screen p { color:#cfd0ff; margin:8px 0; max-width:320px; line-height:1.5; font-size:16px; }
+  .btn { margin:8px; padding:14px 34px; font-size:18px; font-weight:700; border:none; border-radius:999px;
+    background:linear-gradient(90deg,#ffd76e,#ff9d3c); color:#3a2400; box-shadow:0 6px 20px rgba(255,180,60,.35);
+    cursor:pointer; }
+  .btn.sec { background:rgba(255,255,255,.12); color:#fff; box-shadow:none; border:1px solid rgba(255,255,255,.3); }
+  .big { font-size:70px; filter:drop-shadow(0 8px 18px rgba(120,230,255,.4)); animation:bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform:translateY(-10px) rotate(-4deg); } }
+
+  #lvlCard { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.25);
+    border-radius:20px; padding:20px 30px; max-width:320px; }
+
+  .obj { position:absolute; z-index:10; will-change:transform; }
+  #lumis { position:absolute; z-index:20; width:110px; margin-left:-55px; margin-top:-55px;
+    pointer-events:none; will-change:transform; }
+  #aura { position:absolute; inset:-18px; border-radius:50%; z-index:-1;
+    background:radial-gradient(circle,rgba(140,240,255,.45),transparent 70%); animation:pulse 2.2s infinite; }
+  @keyframes pulse { 50% { transform:scale(1.15); opacity:.6; } }
+  .wing { transform-origin:70px 78px; animation:flap .28s ease-in-out infinite alternate; }
+  .wing.back { transform-origin:50px 78px; animation-delay:-.14s; }
+  @keyframes flap { from { transform:rotate(-16deg);} to { transform:rotate(24deg);} }
+  .blink { animation:bl 4s infinite; transform-origin:center; }
+  @keyframes bl { 0%,94%,100% { transform:scaleY(1);} 96%,98% { transform:scaleY(.1);} }
+
+  .score-float { position:absolute; z-index:25; color:#ffe28a; font-weight:800; font-size:20px;
+    text-shadow:0 2px 6px rgba(0,0,0,.7); pointer-events:none; animation:rise .9s forwards; }
+  @keyframes rise { to { transform:translateY(-60px); opacity:0; } }
+  .hit-flash { position:absolute; inset:0; background:rgba(255,60,60,.28); z-index:40;
+    pointer-events:none; animation:fade .35s forwards; }
+  @keyframes fade { to { opacity:0; } }
+</style>
+</head>
+<body>
+<div class="sky" id="sky"></div>
+<div id="goalBar"></div>
+
+<div class="hud hidden" id="hud">
+  <div class="col">
+    <div id="lvlLabel">Уровень 1</div>
+    <div class="hearts" id="hearts">❤️❤️❤️</div>
+  </div>
+  <div class="col" style="text-align:center">
+    <div id="scoreLabel">0</div>
+    <div id="comboLabel" style="font-size:13px;color:#ffd76e"></div>
+  </div>
+  <button id="pauseBtn">⏸</button>
+</div>
+
+<div id="lumis" class="hidden">
+  <div id="aura"></div>
+  <svg viewBox="0 0 120 120">
+    <g class="wing back"><path d="M48 80 Q18 60 24 40 Q44 48 54 70 Z" fill="#9be7ff" opacity=".55"/></g>
+    <g class="wing"><path d="M72 80 Q104 58 100 36 Q78 46 66 70 Z" fill="#bdf0ff" opacity=".85"/></g>
+    <ellipse cx="60" cy="66" rx="26" ry="30" fill="url(#body)"/>
+    <path d="M42 74 Q60 92 78 74 Q72 88 60 88 Q48 88 42 74 Z" fill="#fff3d6" opacity=".9"/>
+    <path d="M40 46 Q36 26 44 24 Q50 34 48 46 Z" fill="#ffce6e"/>
+    <path d="M80 46 Q84 26 76 24 Q70 34 72 46 Z" fill="#ffce6e"/>
+    <circle cx="51" cy="62" r="6.5" fill="#22244a"/><circle cx="52.5" cy="60" r="2.2" fill="#fff"/>
+    <circle cx="69" cy="62" r="6.5" fill="#22244a" class="blink"/><circle cx="70.5" cy="60" r="2.2" fill="#fff"/>
+    <circle cx="44" cy="72" r="4.5" fill="#ff9db0" opacity=".7"/>
+    <circle cx="76" cy="72" r="4.5" fill="#ff9db0" opacity=".7"/>
+    <path d="M54 74 Q60 79 66 74" stroke="#22244a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M60 96 Q59 104 56 108 M60 96 Q61 104 64 108" stroke="#ffd76e" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <defs><linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7ee8fa"/><stop offset="1" stop-color="#4fc3a1"/></linearGradient></defs>
+  </svg>
+</div>
+
+<div class="screen" id="scrStart">
+  <div class="big">🐲</div>
+  <h1>Лумис: Звёздный дождь</h1>
+  <p>10 уровней, комбо, тучи, мыши и два босса! Води пальцем — Лумис летит за тобой и ловит звёзды. Берегись туч, мышей и капель босса.</p>
+  <p id="recStart" style="color:#ffd76e;font-weight:700"></p>
+  <button class="btn" id="btnPlay">Играть</button>
+  <button class="btn sec" id="btnFs">На весь экран</button>
+</div>
+
+<div class="screen hidden" id="scrLevel">
+  <div id="lvlCard">
+    <div style="font-size:46px" id="lvlIcon">⭐</div>
+    <h1 style="font-size:26px" id="lvlTitle">Уровень 1</h1>
+    <p id="lvlGoal">Цель: поймать 8 звёзд</p>
+    <p id="lvlHint" style="color:#9be7ff;font-size:14px"></p>
+  </div>
+  <button class="btn" id="btnGo">Вперёд!</button>
+</div>
+
+<div class="screen hidden" id="scrPause">
+  <h1 style="font-size:28px">Пауза</h1>
+  <button class="btn" id="btnResume">Продолжить</button>
+  <button class="btn sec" id="btnQuit">В меню</button>
+</div>
+
+<div class="screen hidden" id="scrOver">
+  <div class="big">💔</div>
+  <h1 style="font-size:28px">Ой, Лумис устал…</h1>
+  <p id="overScore"></p>
+  <button class="btn" id="btnRetry">С этого уровня</button>
+  <button class="btn sec" id="btnMenu">В меню</button>
+</div>
+
+<div class="screen hidden" id="scrWin">
+  <div class="big">🏆</div>
+  <h1>Победа!</h1>
+  <p>Лумис прошёл все 10 уровней и спас звёздное небо. Ты — легенда!</p>
+  <p id="winScore" style="color:#ffd76e;font-weight:700"></p>
+  <button class="btn" id="btnAgain">Играть снова</button>
+</div>
+
+<script>
+const LEVELS = [];
+for (let i = 1; i <= 10; i++) LEVELS.push({
+  goal: 6 + i * 2,
+  speed: 2 + i * 0.34,
+  spawn: Math.max(950 - i * 62, 380),
+  tuchi: i >= 2,
+  bats: i >= 4,
+  boss: (i === 5 || i === 10)
+});
+const HINTS = {2:'Новое: злые тучи ☁️ — не задень их!',4:'Новое: летучие мыши 🦇 летают волнами!',
+  5:'БОСС! Грозовая туча 🌩️ поливает дождём — уворачивайся!',10:'ФИНАЛЬНЫЙ БОСС! Держись, это последний рывок!'};
+
+const $ = id => document.getElementById(id);
+const rnd = (a,b) => a + Math.random()*(b-a);
+let W = innerWidth, H = innerHeight;
+addEventListener('resize', () => { W = innerWidth; H = innerHeight; });
+
+// звёздное небо
+(() => { const s = $('sky');
+  for (let i = 0; i < 60; i++) { const d = document.createElement('i');
+    const sz = rnd(1.5,3); d.style.cssText = `width:${sz}px;height:${sz}px;left:${rnd(0,100)}%;top:${rnd(0,100)}%;animation-delay:${rnd(0,3)}s`;
+    s.appendChild(d); } })();
+
+// звук
+let AC = null;
+function beep(f, dur=0.09, type='sine', vol=0.18) {
+  try {
+    if (!AC) AC = new (window.AudioContext||window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = f; g.gain.value = vol;
+    o.connect(g); g.connect(AC.destination); o.start();
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur); o.stop(AC.currentTime + dur);
+  } catch(e) {}
+}
+
+let state = 'menu', level = 1, score = 0, lives = 3, caught = 0, streak = 0;
+let mult = 1, inv = 0, paused = false, spawnT = 0, bossT = 0, batT = 0;
+let stars = [], enemies = [], conf = LEVELS[0];
+let tx = W/2, ty = H*0.7, lx = W/2, ly = H*0.7;
+
+const lumis = $('lumis');
+function best() { return { s:+localStorage.getItem('lumis_bs')||0, l:+localStorage.getItem('lumis_bl')||0 }; }
+function show(id) { ['scrStart','scrLevel','scrPause','scrOver','scrWin'].forEach(s=>$(s).classList.add('hidden'));
+  if (id) $(id).classList.remove('hidden'); }
+function hud(v) { $('hud').classList.toggle('hidden', !v); lumis.classList.toggle('hidden', !v); }
+
+function drawHearts() { $('hearts').textContent = lives > 0 ? '❤️'.repeat(lives) : '💔'; }
+function clearField() { stars.forEach(s=>s.el&&s.el.remove()); enemies.forEach(e=>e.el&&e.el.remove()); stars=[]; enemies=[]; }
+function setHud() {
+  $('lvlLabel').textContent = 'Уровень ' + level;
+  $('scoreLabel').textContent = score;
+  $('comboLabel').textContent = mult > 1 ? ('Комбо ×' + mult) : '';
+  drawHearts();
+  $('goalBar').style.width = Math.min(100, caught / conf.goal * 100) + '%';
+}
+
+// управление
+function move(e) { tx = e.clientX; ty = e.clientY; }
+document.addEventListener('pointerdown', move);
+document.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') move(e); });
+
+$('btnPlay').onclick = () => { beep(660,.1); level = 1; score = 0; levelIntro(); };
+$('btnGo').onclick = () => { beep(880,.08); startLevel(); };
+$('btnFs').onclick = () => { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); };
+$('pauseBtn').onclick = () => { if (state==='play'){ paused = true; show('scrPause'); } };
+$('btnResume').onclick = () => { paused = false; show(null); };
+$('btnQuit').onclick = () => toMenu();
+$('btnMenu').onclick = () => toMenu();
+$('btnRetry').onclick = () => { lives = Math.max(lives, 3); levelIntro(); };
+$('btnAgain').onclick = () => { level = 1; score = 0; levelIntro(); };
+function toMenu() { state='menu'; hud(false); show('scrStart'); showRec(); }
+function showRec() { const b = best();
+  $('recStart').textContent = b.s ? `Рекорд: ${b.s} · уровень ${b.l}` : ''; }
+showRec();
+
+function levelIntro() {
+  state = 'intro'; hud(false); show('scrLevel');
+  conf = LEVELS[level-1];
+  $('lvlTitle').textContent = 'Уровень ' + level;
+  $('lvlGoal').textContent = 'Цель: поймать ' + conf.goal + ' звёзд';
+  $('lvlIcon').textContent = conf.boss ? '🌩️' : (level===10?'👑':'⭐');
+  $('lvlHint').textContent = HINTS[level] || '';
+}
+function startLevel() {
+  state = 'play'; paused = false; hud(true); show(null);
+  caught = 0; streak = 0; mult = 1; inv = 1500; spawnT = 600; bossT = 0; batT = 0;
+  clearField();
+  if (LEVELS[level-1].boss) lives = Math.max(lives, 3);
+  setHud();
+  lumis.style.left = lx+'px'; lumis.style.top = ly+'px';
+}
+
+function spawn() {
+  const L = conf;
+  if (Math.random() < 0.09) {
+    stars.push({ g:1, x:rnd(30,W-30), y:-30, v:L.speed*1.35, e:'🌟', r:30 });
+  } else {
+    stars.push({ x:rnd(30,W-30), y:-30, v:L.speed*rnd(.9,1.15), e:'⭐', r:28 });
+  }
+  if (L.tuchi && Math.random() < 0.16 + level*0.012) {
+    enemies.push({ t:'cloud', x:rnd(40,W-40), y:-40, v:L.speed*rnd(.8,1.05), ph:rnd(0,6), amp:rnd(30,70), r:34 });
+  }
+  if (L.bats && Math.random() < 0.09 + level*0.008) {
+    enemies.push({ t:'bat', x:-40, y:rnd(H*0.25,H*0.6), v:(L.speed+1.2)*rnd(.9,1.2), ph:rnd(0,6), amp:rnd(40,90), dir:1, r:30 });
+  }
+  if (L.boss) {
+    bossT += 1;
+    if (bossT > 3) enemies.push({ t:'drop', x:rnd(30,W-30), y:-20, v:L.speed*1.9, r:20 });
+    const b = enemies.find(e=>e.t==='boss');
+    if (!b) { enemies.push({ t:'boss', x:W/2, y:90, ph:0, r:60 }); beep(140,.5,'sawtooth',.12); }
+  }
+}
+
+function hit(obj) {
+  if (inv > 0) return;
+  lives--; inv = 1500; streak = 0; mult = 1;
+  document.body.insertAdjacentHTML('beforeend','<div class="hit-flash"></div>');
+  const f = document.querySelector('.hit-flash'); setTimeout(()=>f.remove(), 400);
+  beep(180,.25,'square',.2); setHud();
+  if (lives <= 0) gameOver();
+}
+
+function catchStar(s) {
+  streak++;
+  mult = Math.min(5, 1 + Math.floor(streak/5));
+  const pts = (s.g ? 50 : 10) * mult;
+  score += pts; caught++;
+  const f = document.createElement('div');
+  f.className = 'score-float'; f.textContent = '+' + pts;
+  f.style.left = s.x + 'px'; f.style.top = s.y + 'px';
+  document.body.appendChild(f); setTimeout(()=>f.remove(), 900);
+  if (s.g) { beep(1200,.15); if (Math.random()<0.12 && lives<5) { lives++; drawHearts(); } }
+  else beep(700 + Math.min(streak,10)*40, .07);
+  setHud();
+  if (caught >= conf.goal) levelComplete();
+}
+
+function levelComplete() {
+  state = 'between'; beep(880,.12); setTimeout(()=>beep(1170,.2),130);
+  clearField();
+  if (level >= 10) {
+    state = 'win'; hud(false); show('scrWin');
+    $('winScore').textContent = 'Итоговый счёт: ' + score;
+    const b = best();
+    if (score > b.s) { localStorage.setItem('lumis_bs', score); localStorage.setItem('lumis_bl', 10); }
+  } else { level++; levelIntro(); }
+}
+function gameOver() {
+  state = 'over'; hud(false); show('scrOver'); clearField();
+  $('overScore').textContent = 'Счёт: ' + score + ' · уровень ' + level;
+  const b = best();
+  if (score > b.s) { localStorage.setItem('lumis_bs', score); localStorage.setItem('lumis_bl', level); }
+  showRec();
+}
+
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(now - last, 50); last = now;
+  if (state !== 'play' || paused) return;
+
+  // Лумис плавно летит за пальцем
+  lx += (tx - lx) * 0.16; ly += (ty - ly) * 0.16;
+  const dx = tx - lx;
+  const tilt = Math.max(-18, Math.min(18, dx * 0.25));
+  lumis.style.left = lx + 'px'; lumis.style.top = ly + 'px';
+  lumis.querySelector('svg').style.transform = `rotate(${tilt}deg)`;
+  if (inv > 0) { inv -= dt; lumis.style.opacity = (Math.floor(now/90)%2) ? .35 : 1; }
+  else lumis.style.opacity = 1;
+
+  // спавн
+  spawnT -= dt;
+  if (spawnT <= 0) { spawn(); spawnT = conf.spawn * rnd(.8,1.2); }
+
+  // босс двигается
+  const boss = enemies.find(e=>e.t==='boss');
+  if (boss) { boss.ph += dt/1000; boss.x = W/2 + Math.sin(boss.ph*0.9) * (W/2 - 90); }
+
+  // звёзды
+  for (let i = stars.length-1; i >= 0; i--) {
+    const s = stars[i]; s.y += s.v * dt/16.7;
+    if (s.el) s.el.style.transform = `translate(${s.x}px,${s.y}px)`;
+    const d = Math.hypot(s.x-lx, s.y-ly);
+    if (d < s.r + 44) { if (s.el) s.el.remove(); stars.splice(i,1); catchStar(s); continue; }
+    if (s.y > H+40) {
+      if (s.el) s.el.remove(); stars.splice(i,1);
+      if (!s.g) { streak = 0; mult = 1; setHud(); }
+    }
+  }
+  // враги
+  for (let i = enemies.length-1; i >= 0; i--) {
+    const e = enemies[i];
+    if (e.t === 'cloud') { e.y += e.v*dt/16.7; e.x += Math.sin(e.y/60 + e.ph)*1.6;
+      if (e.y > H+50) { if(e.el)e.el.remove(); enemies.splice(i,1); continue; } }
+    else if (e.t === 'bat') { e.x += e.v*dt/16.7*e.dir; e.y += Math.sin(e.x/50 + e.ph)*2.2;
+      if (e.x < -60 || e.x > W+60) { if(e.el)e.el.remove(); enemies.splice(i,1); } }
+    else if (e.t === 'drop') { e.y += e.v*dt/16.7; if (e.y > H+30) { if(e.el)e.el.remove(); enemies.splice(i,1); continue; } }
+    else if (e.t === 'boss') { if (e.el) e.el.style.transform = `translate(${e.x-90}px,${e.y}px)`; continue; }
+    if (e.el) e.el.style.transform = `translate(${e.x}px,${e.y}px)`;
+    if (Math.hypot(e.x-lx, e.y-ly) < e.r + 40) { if(e.el)e.el.remove(); enemies.splice(i,1); hit(e); }
+  }
+}
+
+// создание DOM-элементов объектов
+function makeObj(o, kind) {
+  const d = document.createElement('div');
+  d.className = 'obj'; d.textContent = o.e || (kind==='boss' ? '🌩️' : '');
+  d.style.fontSize = kind==='boss' ? '90px' : (o.g ? '38px' : o.t==='bat' ? '34px' : o.t==='drop' ? '26px' : '36px');
+  document.body.appendChild(d);
+  o.el = d;
+}
+// перехват: рисуем новые объекты каждый кадр, если у них нет el
+setInterval(() => {
+  if (state !== 'play') return;
+  stars.forEach(s => { if (!s.el) makeObj(s); });
+  enemies.forEach(e => { if (!e.el) makeObj(e, e.t); });
+}, 120);
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
