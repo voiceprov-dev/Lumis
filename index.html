@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Лумис</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; height: 100dvh;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 40%, #1a1040 0%, #03050a 70%);
+      overflow: hidden; font-family: Georgia, serif; color: #eaf9ff;
+      touch-action: manipulation;
+    }
+    .sky {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        radial-gradient(1.5px 1.5px at 20% 30%, #ffd966, transparent),
+        radial-gradient(1px 1px at 70% 20%, #9ff, transparent),
+        radial-gradient(2px 2px at 40% 80%, #ffd966, transparent),
+        radial-gradient(1.5px 1.5px at 85% 60%, #ffd966, transparent),
+        radial-gradient(1px 1px at 15% 70%, #9ff, transparent);
+      opacity: 0.85;
+    }
+    .lumis {
+      position: relative; text-align: center; z-index: 2;
+      cursor: pointer; user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .dragon-wrap {
+      width: 170px; height: 170px; margin: 0 auto 14px;
+      position: relative;
+      animation: float 3.6s ease-in-out infinite alternate;
+      transition: transform 0.25s ease;
+      will-change: transform;
+    }
+    .dragon-wrap img {
+      width: 100%; height: 100%; object-fit: contain;
+      filter: drop-shadow(0 0 18px rgba(34,198,216,0.7));
+    }
+    .dragon-vector { width: 100%; height: 100%; position: relative; }
+    .d-body {
+      position: absolute; left: 34px; top: 42px; width: 92px; height: 92px;
+      border-radius: 50% 50% 48% 48%;
+      background: radial-gradient(circle at 35% 30%, #7ff4ff, #22c6d8 55%, #0b6f82);
+      box-shadow: 0 0 30px #22c6d8, inset -8px -10px 18px rgba(0,0,0,0.25);
+      z-index: 3;
+    }
+    .d-horn {
+      position: absolute; top: 14px; width: 16px; height: 34px;
+      background: linear-gradient(#ffe27a, #e6a800);
+      border-radius: 50% 50% 30% 30%;
+      box-shadow: 0 0 12px #ffd966; z-index: 2;
+    }
+    .d-horn.left { left: 52px; transform: rotate(-20deg); }
+    .d-horn.right { right: 52px; transform: rotate(20deg); }
+    .d-wing {
+      position: absolute; top: 70px; width: 46px; height: 34px;
+      background: linear-gradient(135deg, #ffe27a, #e6a800);
+      border-radius: 70% 30% 60% 40%;
+      box-shadow: 0 0 14px #ffd966; z-index: 1;
+    }
+    .d-wing.left { left: 2px; transform: rotate(-25deg); }
+    .d-wing.right { right: 2px; transform: rotate(25deg); }
+    .d-eye {
+      position: absolute; top: 78px; width: 9px; height: 11px;
+      background: #06222a; border-radius: 50%; z-index: 4;
+    }
+    .d-eye.left { left: 62px; }
+    .d-eye.right { right: 62px; }
+    .d-smile {
+      position: absolute; top: 98px; left: 50%; transform: translateX(-50%);
+      width: 18px; height: 8px; border-bottom: 2px solid #06222a;
+      border-radius: 0 0 50% 50%; z-index: 4;
+    }
+    @keyframes float {
+      from { transform: translateY(0); }
+      to { transform: translateY(-10px); }
+    }
+    .star {
+      position: absolute; width: 28px; height: 28px;
+      background: radial-gradient(circle, #fff 0%, #ffe27a 55%, transparent 75%);
+      clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+      box-shadow: 0 0 18px #ffd966, 0 0 36px #ffd966;
+      pointer-events: none; z-index: 5;
+      will-change: left, top, transform, opacity;
+    }
+    h1 {
+      font-size: 22px; font-weight: normal; letter-spacing: 0.08em;
+      margin: 0 0 8px; color: #9ff7ff;
+    }
+    p {
+      font-size: 15px; line-height: 1.6; color: #bfe9f2;
+      margin: 0 auto; max-width: 280px;
+    }
+    .ur { color: #ffd966; font-style: italic; }
+    .hint { margin-top: 18px; font-size: 13px; color: #6fb7c4; opacity: 0.8; }
+  </style>
+</head>
+<body>
+  <div class="sky"></div>
+  <div class="lumis" id="lumis">
+    <div class="dragon-wrap" id="dragonWrap">
+      <img src="lumis.png" alt="Лумис" onerror="this.style.display='none'; document.getElementById('vector').style.display='block';">
+      <div class="dragon-vector" id="vector" style="display:none;">
+        <div class="d-wing left"></div>
+        <div class="d-wing right"></div>
+        <div class="d-horn left"></div>
+        <div class="d-horn right"></div>
+        <div class="d-body"></div>
+        <div class="d-eye left"></div>
+        <div class="d-eye right"></div>
+        <div class="d-smile"></div>
+      </div>
+    </div>
+    <h1>Лумис</h1>
+    <p>Маленький бирюзовый дракончик с жёлтыми рожками. Застенчивый, заботливый. Собирает тёплые моменты и ловит звёздный дождь.</p>
+    <p class="ur">Звёзды — вокруг, он их собирает.</p>
+    <div class="hint">Нажми в любом месте — звезда прилетит к Лумису</div>
+  </div>
+
+  <script>
+    const lumis = document.getElementById('lumis');
+    const dragonWrap = document.getElementById('dragonWrap');
+    const urText = document.querySelector('p.ur');
+    let starsCaught = 0;
+
+    function catchStar(e) {
+      if (e) e.preventDefault();
+      if (navigator.vibrate) navigator.vibrate(12);
+      starsCaught++;
+
+      const rect = dragonWrap.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 240 + Math.random() * 120;
+      const sx = cx + Math.cos(angle) * dist;
+      const sy = cy + Math.sin(angle) * dist;
+
+      const s = document.createElement('div');
+      s.className = 'star';
+      s.style.left = sx + 'px';
+      s.style.top = sy + 'px';
+      document.body.appendChild(s);
+
+      requestAnimationFrame(() => {
+        s.style.transition = 'left 0.85s cubic-bezier(0.2,0.8,0.2,1), top 0.85s cubic-bezier(0.2,0.8,0.2,1), transform 0.85s ease, opacity 0.85s ease';
+        s.style.left = cx + 'px';
+        s.style.top = cy + 'px';
+        s.style.transform = 'scale(0.35) rotate(180deg)';
+        s.style.opacity = '0';
+      });
+      setTimeout(() => s.remove(), 950);
+
+      // Лумис ловит: подпрыгивает и слегка наклоняется к звезде
+      dragonWrap.style.animation = 'none';
+      dragonWrap.style.transform = 'translateY(-16px) scale(1.08)';
+      setTimeout(() => {
+        dragonWrap.style.transform = '';
+        dragonWrap.style.animation = 'float 3.6s ease-in-out infinite alternate';
+      }, 280);
+
+      // искорка в лапках
+      const spark = document.createElement('div');
+      spark.className = 'star';
+      spark.style.left = (cx - 14) + 'px';
+      spark.style.top = (cy - 14) + 'px';
+      spark.style.transform = 'scale(0.8)';
+      document.body.appendChild(spark);
+      setTimeout(() => spark.remove(), 650);
+
+      if (starsCaught % 5 === 0) {
+        urText.textContent = 'Уруар. Звёзд всё больше. 🤍';
+      }
+    }
+
+    document.addEventListener('pointerdown', catchStar);
+  </script>
+</body>
+</html>
