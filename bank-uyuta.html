@@ -1,379 +1,381 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Банка Уюта — Лумис</title>
-    <style>
-        :root {
-            --bg-color: #0f1219;
-            --shelf-color: #3e2723;
-            --glass-color: rgba(255, 255, 255, 0.1);
-            --glow-color: #ffcc66;
-            --text-color: #e0e0e0;
-            --accent-color: #d4a373;
-        }
-        * { box-sizing: border-box; outline: none; -webkit-tap-highlight-color: transparent; }
-        body {
-            margin: 0; padding: 0; height: 100dvh;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            font-family: 'Georgia', serif;
-            display: flex; flex-direction: column; align-items: center;
-            overflow: hidden; user-select: none;
-        }
-        .background-glow {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background: radial-gradient(circle at 50% 30%, #1a2233 0%, var(--bg-color) 70%);
-            z-index: -1;
-        }
-        header {
-            text-align: center; padding: 16px 20px 6px; z-index: 10;
-        }
-        h1 {
-            font-size: 1.5rem; margin: 0; color: var(--accent-color);
-            text-shadow: 0 0 10px rgba(212, 163, 115, 0.3);
-            font-weight: normal; letter-spacing: 1px;
-        }
-        p.subtitle {
-            font-size: 0.85rem; opacity: 0.6; margin-top: 4px;
-        }
-        .lumis-shelf {
-            position: relative;
-            width: 100%;
-            display: flex;
-            justify-content: center;
-            align-items: flex-end;
-            padding: 6px 0 8px;
-            z-index: 5;
-        }
-        .lumis-img {
-            width: 110px; height: 110px;
-            object-fit: contain;
-            filter: drop-shadow(0 0 16px rgba(34,198,216,0.7));
-            animation: float 3.6s ease-in-out infinite alternate;
-            transition: transform 0.25s ease;
-        }
-        @keyframes float {
-            from { transform: translateY(0); }
-            to { transform: translateY(-8px); }
-        }
-        .shelf-container {
-            flex: 1; width: 100%;
-            display: flex; justify-content: center; align-items: flex-end;
-            padding-bottom: 110px;
-            position: relative;
-        }
-        .shelf {
-            position: absolute; bottom: 0; width: 100%; height: 20px;
-            background: linear-gradient(to bottom, #5c3a33, #2a1a17);
-            box-shadow: 0 -5px 15px rgba(0,0,0,0.5);
-            z-index: 1;
-        }
-        .jars-wrapper {
-            display: flex; flex-wrap: wrap;
-            justify-content: center; align-items: flex-end;
-            gap: 14px; padding: 0 20px 20px 20px;
-            max-width: 600px; z-index: 2; width: 100%;
-            max-height: 55vh; overflow-y: auto;
-        }
-        .jar {
-            width: 60px; height: 80px;
-            position: relative; cursor: pointer;
-            transition: transform 0.3s ease;
-            animation: appear 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-        .jar:hover { transform: translateY(-5px); }
-        .jar:active { transform: scale(0.95); }
-        .jar-body {
-            width: 100%; height: 100%;
-            background: var(--glass-color);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            border-radius: 10px 10px 5px 5px;
-            position: relative; overflow: hidden;
-            backdrop-filter: blur(2px);
-            box-shadow: inset 0 0 10px rgba(255,255,255,0.1);
-        }
-        .jar-lid {
-            position: absolute; top: -5px; left: 50%; transform: translateX(-50%);
-            width: 70px; height: 10px; background: #8d6e63;
-            border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.3); z-index: 3;
-        }
-        .jar-glow {
-            position: absolute; bottom: 5px; left: 10%;
-            width: 80%; height: 70%;
-            background: radial-gradient(circle, var(--glow-color), transparent 70%);
-            opacity: 0.6; filter: blur(5px);
-            animation: flicker 3s infinite alternate;
-        }
-        @keyframes flicker {
-            0% { opacity: 0.5; transform: scale(0.98); }
-            100% { opacity: 0.7; transform: scale(1.02); }
-        }
-        @keyframes appear {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .input-area {
-            position: fixed; bottom: 0; left: 0; width: 100%;
-            background: rgba(15, 18, 25, 0.95);
-            padding: 16px 20px; display: flex; gap: 10px;
-            border-top: 1px solid rgba(255,255,255,0.1);
-            backdrop-filter: blur(10px); z-index: 100;
-        }
-        input[type="text"] {
-            flex: 1; background: rgba(255,255,255,0.1);
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 20px; padding: 12px 15px;
-            color: #fff; font-size: 16px; font-family: inherit;
-        }
-        input[type="text"]::placeholder { color: rgba(255,255,255,0.4); }
-        button.add-btn {
-            background: var(--accent-color); border: none;
-            border-radius: 50%; width: 48px; height: 48px;
-            color: #0f1219; font-size: 24px; cursor: pointer;
-            display: flex; align-items: center; justify-content: center;
-            transition: transform 0.2s;
-            box-shadow: 0 0 15px rgba(212, 163, 115, 0.4);
-        }
-        button.add-btn:active { transform: scale(0.9); }
-        .modal-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.8);
-            display: flex; justify-content: center; align-items: center;
-            z-index: 200; opacity: 0; pointer-events: none;
-            transition: opacity 0.3s; backdrop-filter: blur(5px);
-        }
-        .modal-overlay.active { opacity: 1; pointer-events: auto; }
-        .modal-jar {
-            width: 120px; height: 160px; position: relative;
-            transform: scale(0.8);
-            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-        .modal-overlay.active .modal-jar { transform: scale(1); }
-        .modal-jar .jar-body {
-            border-color: rgba(255,255,255,0.5);
-            background: rgba(255,255,255,0.15);
-        }
-        .modal-jar .jar-glow {
-            height: 90%; opacity: 0.8;
-            background: radial-gradient(circle, #fff, var(--glow-color) 60%, transparent 80%);
-        }
-        .note-text {
-            position: absolute; top: 50%; left: 50%;
-            transform: translate(-50%, -50%);
-            width: 280px; text-align: center;
-            font-size: 1.15rem; line-height: 1.5;
-            color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.8);
-            pointer-events: none; opacity: 0;
-            transition: opacity 0.5s;
-        }
-        .modal-overlay.active .note-text { opacity: 1; }
-        .close-hint {
-            position: absolute; bottom: 30px; width: 100%;
-            text-align: center; font-size: 0.8rem;
-            opacity: 0.5; color: #fff;
-        }
-        .delete-btn {
-            position: absolute; bottom: -50px; left: 50%;
-            transform: translateX(-50%);
-            background: transparent;
-            border: 1px solid rgba(255,100,100,0.5);
-            color: rgba(255,100,100,0.8);
-            padding: 5px 15px; border-radius: 15px;
-            font-size: 12px; cursor: pointer;
-        }
-        .empty-state {
-            position: absolute; bottom: 100px; width: 100%;
-            text-align: center; opacity: 0.5;
-            font-style: italic; font-size: 0.95rem;
-            padding: 0 20px;
-        }
-        .ur-text {
-            position: absolute; bottom: 120px; width: 100%;
-            text-align: center; font-size: 0.9rem;
-            color: #ffd966; opacity: 0;
-            transition: opacity 0.6s;
-            pointer-events: none;
-        }
-        .ur-text.visible { opacity: 0.85; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Банка Уюта — Лумис</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; height: 100dvh;
+      background: radial-gradient(circle at 50% 20%, #1a1040 0%, #03050a 70%);
+      color: #eaf9ff;
+      font-family: Georgia, serif;
+      display: flex; flex-direction: column; align-items: center;
+      overflow: hidden; user-select: none;
+    }
+    .sky {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        radial-gradient(1.5px 1.5px at 20% 30%, #ffd966, transparent),
+        radial-gradient(1px 1px at 70% 20%, #9ff, transparent),
+        radial-gradient(2px 2px at 40% 80%, #ffd966, transparent),
+        radial-gradient(1.5px 1.5px at 85% 60%, #ffd966, transparent),
+        radial-gradient(1px 1px at 15% 70%, #9ff, transparent);
+      opacity: 0.8;
+    }
+    header {
+      text-align: center; padding: 14px 20px 4px; z-index: 5;
+    }
+    h1 {
+      font-size: 1.6rem; margin: 0; color: #9ff7ff;
+      font-weight: normal; letter-spacing: 0.08em;
+      text-shadow: 0 0 18px rgba(0,210,255,0.5);
+    }
+    .subtitle {
+      font-size: 0.85rem; opacity: 0.7; margin-top: 4px; color: #bfe9f2;
+    }
+    .lumis-shelf {
+      position: relative; z-index: 5;
+      display: flex; justify-content: center; align-items: flex-end;
+      padding: 4px 0 0;
+    }
+    .lumis-img {
+      width: 110px; height: 110px; object-fit: contain;
+      filter: drop-shadow(0 0 18px rgba(34,198,216,0.7));
+      animation: float 3.6s ease-in-out infinite alternate;
+      transition: transform 0.25s ease;
+    }
+    @keyframes float {
+      from { transform: translateY(0); }
+      to { transform: translateY(-8px); }
+    }
+    .shelf-area {
+      flex: 1; width: 100%;
+      display: flex; flex-direction: column;
+      justify-content: flex-end; align-items: center;
+      padding-bottom: 96px;
+      position: relative; z-index: 2;
+    }
+    .shelf-line {
+      width: 92%; height: 6px; border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #22c6d8, #ffd966, #22c6d8, transparent);
+      box-shadow: 0 0 18px rgba(34,198,216,0.6);
+      margin-bottom: 8px;
+    }
+    .jars {
+      display: flex; flex-wrap: wrap; justify-content: center;
+      gap: 14px; padding: 0 16px 14px;
+      max-width: 560px; width: 100%;
+      max-height: 50vh; overflow-y: auto;
+    }
+    .jar {
+      position: relative; cursor: pointer;
+      width: 68px; height: 68px;
+      transition: transform 0.25s ease;
+      animation: appear 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .jar:hover { transform: translateY(-4px) scale(1.03); }
+    .jar:active { transform: scale(0.95); }
+    .jar-body {
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.28), rgba(255,255,255,0.06) 55%, rgba(0,0,0,0.15));
+      border: 1.5px solid rgba(159,247,255,0.45);
+      box-shadow: 0 0 18px rgba(0,210,255,0.25), inset 0 0 14px rgba(255,255,255,0.12);
+      position: relative; overflow: hidden;
+      backdrop-filter: blur(2px);
+    }
+    .jar-lid {
+      position: absolute; top: -5px; left: 50%; transform: translateX(-50%);
+      width: 28px; height: 9px; border-radius: 6px;
+      background: linear-gradient(#ffd966, #c99a00);
+      box-shadow: 0 0 10px rgba(255,217,102,0.6);
+      z-index: 3;
+    }
+    .jar-glow {
+      position: absolute; bottom: 8%; left: 18%;
+      width: 64%; height: 64%; border-radius: 50%;
+      background: radial-gradient(circle, var(--glow-color, #ffd966), transparent 70%);
+      opacity: 0.75; filter: blur(6px);
+      animation: flicker 3s infinite alternate;
+    }
+    .jar-star {
+      position: absolute; top: 18%; left: 50%; transform: translateX(-50%);
+      width: 16px; height: 16px;
+      background: radial-gradient(circle, #fff 0%, #ffe27a 55%, transparent 75%);
+      clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+      box-shadow: 0 0 12px #ffd966;
+      opacity: 0.95;
+    }
+    @keyframes flicker {
+      0% { opacity: 0.65; transform: scale(0.97); }
+      100% { opacity: 0.85; transform: scale(1.03); }
+    }
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(18px) scale(0.8); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .empty {
+      text-align: center; font-style: italic; font-size: 0.95rem;
+      color: #bfe9f2; opacity: 0.75; padding: 0 30px 20px;
+      max-width: 320px;
+    }
+    .input-area {
+      position: fixed; bottom: 0; left: 0; width: 100%;
+      background: rgba(10, 12, 28, 0.92);
+      padding: 14px 16px;
+      display: flex; gap: 10px;
+      border-top: 1px solid rgba(159,247,255,0.2);
+      backdrop-filter: blur(10px); z-index: 100;
+    }
+    input[type="text"] {
+      flex: 1;
+      background: rgba(159,247,255,0.08);
+      border: 1px solid rgba(159,247,255,0.35);
+      border-radius: 999px;
+      padding: 12px 18px;
+      color: #eaf9ff; font-size: 16px; font-family: inherit;
+    }
+    input[type="text"]::placeholder { color: rgba(191,233,242,0.5); }
+    .add-btn {
+      width: 48px; height: 48px; border-radius: 50%;
+      border: 1px solid #ffd966;
+      background: rgba(255,217,102,0.18);
+      color: #ffd966; font-size: 26px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 18px rgba(255,217,102,0.35);
+      transition: transform 0.2s;
+    }
+    .add-btn:active { transform: scale(0.9); }
+    .ur-text {
+      position: fixed; bottom: 110px; left: 0; width: 100%;
+      text-align: center; font-size: 0.95rem;
+      color: #ffd966; opacity: 0;
+      transition: opacity 0.6s; pointer-events: none; z-index: 50;
+      text-shadow: 0 0 12px rgba(255,217,102,0.5);
+    }
+    .ur-text.visible { opacity: 0.9; }
+    .modal {
+      position: fixed; inset: 0;
+      background: rgba(3,5,10,0.85);
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+      z-index: 200; opacity: 0; pointer-events: none;
+      transition: opacity 0.3s; backdrop-filter: blur(5px);
+    }
+    .modal.active { opacity: 1; pointer-events: auto; }
+    .modal-jar {
+      width: 130px; height: 130px; position: relative;
+      transform: scale(0.8);
+      transition: transform 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+    }
+    .modal.active .modal-jar { transform: scale(1); }
+    .modal-jar .jar-body {
+      border-color: rgba(159,247,255,0.7);
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.35), rgba(255,255,255,0.08) 55%, rgba(0,0,0,0.2));
+    }
+    .modal-jar .jar-glow {
+      width: 70%; height: 70%;
+      background: radial-gradient(circle, #fff, var(--glow-color, #ffd966) 60%, transparent 80%);
+      opacity: 0.9;
+    }
+    .note-text {
+      margin-top: 26px; max-width: 300px;
+      text-align: center; font-size: 1.15rem; line-height: 1.6;
+      color: #eaf9ff; text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+      padding: 0 20px;
+    }
+    .ur-modal {
+      margin-top: 10px; font-size: 0.9rem; color: #ffd966;
+      font-style: italic; opacity: 0.85;
+    }
+    .close-hint {
+      margin-top: 30px; font-size: 0.8rem;
+      color: #9ff7ff; opacity: 0.55;
+    }
+    .delete-btn {
+      margin-top: 18px; background: transparent;
+      border: 1px solid rgba(255,100,100,0.5);
+      color: rgba(255,130,130,0.85);
+      padding: 6px 18px; border-radius: 999px;
+      font-size: 12px; cursor: pointer;
+    }
+  </style>
 </head>
 <body>
-    <div class="background-glow"></div>
+  <div class="sky"></div>
 
-    <header>
-        <h1>Банка Уюта</h1>
-        <p class="subtitle">Собирай тёплые моменты — Лумис помогает</p>
-    </header>
+  <header>
+    <h1>Банка Уюта</h1>
+    <div class="subtitle">Собирай тёплые моменты — Лумис помогает</div>
+  </header>
 
-    <div class="lumis-shelf">
-        <img class="lumis-img" id="lumisImg"
-             src="Скриншот_20261220-105918.jpg"
-             alt="Лумис"
-             onerror="this.style.display='none';">
+  <div class="lumis-shelf">
+    <img class="lumis-img" id="lumisImg"
+         src="Скриншот_20261220-105918.jpg"
+         alt="Лумис"
+         onerror="this.style.display='none';">
+  </div>
+
+  <div class="shelf-area">
+    <div class="jars" id="jars"></div>
+    <div class="shelf-line"></div>
+  </div>
+
+  <div class="ur-text" id="urText">Уруар. Я рядом.</div>
+
+  <div class="input-area">
+    <input type="text" id="noteInput" placeholder="Что согрело тебя сегодня?" maxlength="60">
+    <button class="add-btn" id="addBtn">+</button>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="modal-jar">
+      <div class="jar-lid"></div>
+      <div class="jar-body">
+        <div class="jar-glow" id="modalGlow"></div>
+        <div class="jar-star"></div>
+      </div>
     </div>
+    <div class="note-text" id="modalText"></div>
+    <div class="ur-modal">Уруар. Я рядом.</div>
+    <div class="close-hint">Нажми в любом месте, чтобы закрыть</div>
+    <button class="delete-btn" id="deleteBtn">Выпустить момент</button>
+  </div>
 
-    <div class="shelf-container">
-        <div class="empty-state" id="emptyState">Лумис ещё не поймал ни одного момента... добавь первый — и он прилетит 🤍</div>
-        <div class="jars-wrapper" id="jarsWrapper"></div>
-        <div class="shelf"></div>
-    </div>
+  <script>
+    const STORAGE_KEY = 'cozy_jars_data';
+    let notes = [];
+    let openIndex = null;
 
-    <div class="ur-text" id="urText">Уруар. Я рядом.</div>
+    const jarsEl = document.getElementById('jars');
+    const input = document.getElementById('noteInput');
+    const addBtn = document.getElementById('addBtn');
+    const modal = document.getElementById('modal');
+    const modalText = document.getElementById('modalText');
+    const deleteBtn = document.getElementById('deleteBtn');
+    const lumisImg = document.getElementById('lumisImg');
+    const urText = document.getElementById('urText');
 
-    <div class="input-area">
-        <input type="text" id="noteInput" placeholder="Что согрело тебя сегодня?" maxlength="60">
-        <button class="add-btn" id="addBtn">+</button>
-    </div>
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) notes = JSON.parse(raw);
+      } catch (e) {}
+      render();
+    }
 
-    <div class="modal-overlay" id="modal">
-        <div class="modal-jar">
-            <div class="jar-lid"></div>
-            <div class="jar-body">
-                <div class="jar-glow"></div>
-            </div>
-        </div>
-        <div class="note-text" id="modalText">Текст заметки</div>
-        <div class="close-hint">Нажми в любом месте, чтобы закрыть</div>
-        <button class="delete-btn" id="deleteBtn">Выпустить момент</button>
-    </div>
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(notes)); } catch (e) {}
+    }
 
-    <script>
-        const STORAGE_KEY = 'cozy_jars_data';
-        let notes = [];
-        let currentOpenIndex = null;
+    function makeGlow() {
+      const hue = 35 + Math.floor(Math.random() * 25);
+      return `hsl(${hue}, 85%, 62%)`;
+    }
 
-        const jarsWrapper = document.getElementById('jarsWrapper');
-        const noteInput = document.getElementById('noteInput');
-        const addBtn = document.getElementById('addBtn');
-        const emptyState = document.getElementById('emptyState');
-        const modal = document.getElementById('modal');
-        const modalText = document.getElementById('modalText');
-        const deleteBtn = document.getElementById('deleteBtn');
-        const lumisImg = document.getElementById('lumisImg');
-        const urText = document.getElementById('urText');
+    function render() {
+      jarsEl.innerHTML = '';
+      if (notes.length === 0) {
+        const e = document.createElement('div');
+        e.className = 'empty';
+        e.textContent = 'Лумис ещё не поймал ни одного момента... добавь первый — и он прилетит 🤍';
+        jarsEl.appendChild(e);
+        return;
+      }
+      notes.forEach((note, i) => {
+        const jar = document.createElement('div');
+        jar.className = 'jar';
+        jar.style.animationDelay = (i * 0.06) + 's';
+        const glow = note.glow || makeGlow();
+        note.glow = glow;
+        jar.innerHTML = `
+          <div class="jar-lid"></div>
+          <div class="jar-body">
+            <div class="jar-glow" style="--glow-color:${glow}"></div>
+            <div class="jar-star"></div>
+          </div>
+        `;
+        jar.addEventListener('click', () => openJar(i));
+        jarsEl.appendChild(jar);
+      });
+    }
 
-        function loadNotes() {
-            try {
-                const stored = localStorage.getItem(STORAGE_KEY);
-                if (stored) notes = JSON.parse(stored);
-            } catch (e) { console.error(e); }
-            renderJars();
-        }
-
-        function saveNotes() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
-            } catch (e) { console.error(e); }
-        }
-
-        function renderJars() {
-            jarsWrapper.innerHTML = '';
-            if (notes.length === 0) {
-                emptyState.style.display = 'block';
-            } else {
-                emptyState.style.display = 'none';
-                notes.forEach((note, index) => {
-                    const jar = document.createElement('div');
-                    jar.className = 'jar';
-                    jar.style.animationDelay = `${index * 0.08}s`;
-                    const hue = Math.floor(Math.random() * 40) + 30;
-                    const glowColor = `hsl(${hue}, 80%, 60%)`;
-                    jar.innerHTML = `
-                        <div class="jar-lid"></div>
-                        <div class="jar-body">
-                            <div class="jar-glow" style="background: radial-gradient(circle, ${glowColor}, transparent 70%);"></div>
-                        </div>
-                    `;
-                    jar.addEventListener('click', () => openJar(index));
-                    jarsWrapper.appendChild(jar);
-                });
-            }
-        }
-
-        function sparkle() {
-            const rect = lumisImg.getBoundingClientRect();
-            const cx = rect.left + rect.width / 2;
-            const cy = rect.top + rect.height / 2;
-            for (let i = 0; i < 6; i++) {
-                const s = document.createElement('div');
-                s.style.position = 'fixed';
-                s.style.left = (cx + (Math.random() * 60 - 30)) + 'px';
-                s.style.top = (cy + (Math.random() * 40 - 20)) + 'px';
-                s.style.width = '8px'; s.style.height = '8px';
-                s.style.borderRadius = '50%';
-                s.style.background = '#fff';
-                s.style.boxShadow = '0 0 10px #ffd966, 0 0 20px #ffd966';
-                s.style.pointerEvents = 'none';
-                s.style.zIndex = '300';
-                s.style.transition = 'transform 0.9s ease, opacity 0.9s ease';
-                document.body.appendChild(s);
-                requestAnimationFrame(() => {
-                    s.style.transform = `translate(${Math.random()*80-40}px, -60px) scale(0)`;
-                    s.style.opacity = '0';
-                });
-                setTimeout(() => s.remove(), 1000);
-            }
-        }
-
-        function addNote() {
-            const text = noteInput.value.trim();
-            if (text) {
-                notes.push({ text, date: new Date().toISOString() });
-                saveNotes();
-                renderJars();
-                noteInput.value = '';
-                noteInput.focus();
-
-                lumisImg.style.animation = 'none';
-                lumisImg.style.transform = 'translateY(-14px) scale(1.1)';
-                setTimeout(() => {
-                    lumisImg.style.transform = '';
-                    lumisImg.style.animation = 'float 3.6s ease-in-out infinite alternate';
-                }, 300);
-                sparkle();
-
-                urText.classList.add('visible');
-                setTimeout(() => urText.classList.remove('visible'), 2200);
-
-                setTimeout(() => {
-                    jarsWrapper.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                }, 100);
-            }
-        }
-
-        function openJar(index) {
-            currentOpenIndex = index;
-            modalText.textContent = notes[index].text;
-            modal.classList.add('active');
-        }
-
-        function closeModal() {
-            modal.classList.remove('active');
-            currentOpenIndex = null;
-        }
-
-        function deleteNote() {
-            if (currentOpenIndex !== null) {
-                notes.splice(currentOpenIndex, 1);
-                saveNotes();
-                renderJars();
-                closeModal();
-            }
-        }
-
-        addBtn.addEventListener('click', addNote);
-        noteInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') addNote(); });
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal || e.target.classList.contains('close-hint')) closeModal();
+    function sparkle() {
+      const r = lumisImg.getBoundingClientRect();
+      if (!r.width) return;
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      for (let i = 0; i < 7; i++) {
+        const s = document.createElement('div');
+        s.style.cssText = `
+          position:fixed;left:${cx + (Math.random()*70-35)}px;
+          top:${cy + (Math.random()*50-25)}px;width:8px;height:8px;
+          border-radius:50%;background:#fff;
+          box-shadow:0 0 10px #ffd966,0 0 20px #ffd966;
+          pointer-events:none;z-index:300;
+          transition:transform .9s ease,opacity .9s ease;`;
+        document.body.appendChild(s);
+        requestAnimationFrame(() => {
+          s.style.transform = `translate(${Math.random()*90-45}px,-70px) scale(0)`;
+          s.style.opacity = '0';
         });
-        deleteBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            deleteNote();
-        });
+        setTimeout(() => s.remove(), 950);
+      }
+    }
 
-        loadNotes();
-    </script>
+    function add() {
+      const text = input.value.trim();
+      if (!text) return;
+      notes.push({ text, glow: makeGlow(), date: new Date().toISOString() });
+      save();
+      render();
+      input.value = '';
+      input.focus();
+
+      lumisImg.style.animation = 'none';
+      lumisImg.style.transform = 'translateY(-14px) scale(1.1)';
+      setTimeout(() => {
+        lumisImg.style.transform = '';
+        lumisImg.style.animation = 'float 3.6s ease-in-out infinite alternate';
+      }, 300);
+
+      sparkle();
+      urText.classList.add('visible');
+      setTimeout(() => urText.classList.remove('visible'), 2200);
+    }
+
+    function openJar(i) {
+      openIndex = i;
+      modalText.textContent = notes[i].text;
+      const glow = notes[i].glow || makeGlow();
+      document.getElementById('modalGlow').style.background =
+        `radial-gradient(circle, #fff, ${glow} 60%, transparent 80%)`;
+      modal.classList.add('active');
+    }
+
+    function closeModal() {
+      modal.classList.remove('active');
+      openIndex = null;
+    }
+
+    addBtn.addEventListener('click', add);
+    input.addEventListener('keypress', (e) => { if (e.key === 'Enter') add(); });
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal || e.target.classList.contains('close-hint')) closeModal();
+    });
+    deleteBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (openIndex !== null) {
+        notes.splice(openIndex, 1);
+        save();
+        render();
+        closeModal();
+      }
+    });
+
+    load();
+  </script>
 </body>
 </html>
