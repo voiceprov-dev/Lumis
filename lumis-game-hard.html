@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Лумис — Ловец звёзд</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b1030;font-family:"Segoe UI",Arial,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+  canvas{display:block}
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,10,40,.85);color:#fff;text-align:center;z-index:10;padding:20px;gap:10px}
+  .overlay h1{font-size:28px;margin:0 0 6px}
+  .overlay p{margin:4px 0;opacity:.9;font-size:15px;line-height:1.45;max-width:420px}
+  .btn{border:0;border-radius:14px;padding:12px 22px;font-size:17px;font-weight:600;cursor:pointer;background:#7de2d1;color:#123}
+  .btn:hover{filter:brightness(1.1)}
+  .diffs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .diff{border:0;border-radius:14px;padding:12px 16px;font-size:16px;font-weight:700;cursor:pointer;color:#fff}
+  .d-easy{background:#3aa655}.d-norm{background:#b8860b}.d-hard{background:#b03a3a}
+  #pauseBtn{position:fixed;top:10px;right:10px;z-index:5;background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;font-size:18px;padding:6px 12px;cursor:pointer}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="pauseBtn" class="hidden">⏸</button>
+
+<div id="menu" class="overlay">
+  <h1>🐉 Лумис — Ловец звёзд</h1>
+  <p>Води пальцем — Лумис летает за тобой и ловит звёзды.<br>
+  ⭐ звезда = +1 × множитель комбо<br>
+  🌟 золотая звезда = +5 и иногда +1 жизнь<br>
+  ⛈ тучи и 🦇 мыши — не дай им задеть!<br>
+  Комбо растёт, пока не пропустишь ни одной звезды.</p>
+  <div class="diffs">
+    <button class="diff d-easy" data-d="easy">🐢 Легко</button>
+    <button class="diff d-norm" data-d="normal">🌙 Нормально</button>
+    <button class="diff d-hard" data-d="hard">🔥 Сложно</button>
+  </div>
+  <p id="best">Рекорд: —</p>
+</div>
+
+<div id="pauseOv" class="overlay hidden">
+  <h1>⏸ Пауза</h1>
+  <button class="btn" id="resumeBtn">Продолжить</button>
+  <button class="btn" id="quitBtn" style="background:#556">В меню</button>
+</div>
+
+<div id="overOv" class="overlay hidden">
+  <h1 id="overTitle">Хвостик устал 🐉</h1>
+  <p id="overText"></p>
+  <p id="overBest"></p>
+  <button class="btn" id="againBtn">Играть ещё</button>
+  <button class="btn" id="menuBtn" style="background:#556">В меню</button>
+</div>
+
+<script>
+"use strict";
+const cvs = document.getElementById("c"), ctx = cvs.getContext("2d");
+let W, H;
+function resize(){ W = cvs.width = innerWidth * devicePixelRatio; H = cvs.height = innerHeight * devicePixelRatio;
+  cvs.style.width = innerWidth + "px"; cvs.style.height = innerHeight + "px"; }
+addEventListener("resize", resize); resize();
+
+const DIFF = {
+  easy:   { lives:5, speed:1.0, spawn:1500, cloud:0.12, batScore:40, name:"Легко" },
+  normal: { lives:3, speed:1.35, spawn:1100, cloud:0.20, batScore:25, name:"Нормально" },
+  hard:   { lives:2, speed:1.8, spawn:850,  cloud:0.30, batScore:12, name:"Сложно" }
+};
+
+let state = "menu", diff = "normal", cfg = DIFF.normal;
+let score = 0, lives = 3, combo = 0, bestCombo = 0, elapsed = 0;
+let stars = [], clouds = [], bats = [], parts = [], msgs = [];
+let spawnT = 0, blinkT = 0, invul = 0;
+let lx = W/2, ly = H*0.7, tx = lx, ty = ly, vx = 0;
+const R = 52; // радиус ловли Лумиса
+
+// фон: мерцающие звёздочки
+let bgStars = [];
+function makeBg(){ bgStars = []; for(let i=0;i<90;i++) bgStars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.8+0.4,p:Math.random()*6.28}); }
+makeBg(); addEventListener("resize", makeBg);
+
+// ---------- звук ----------
+let AC = null;
+function beep(freq, dur, type, vol){
+  try{
+    if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type||"sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol||0.12, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime+dur);
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+const sCatch = m => beep(500+m*90, .12, "triangle", .1);
+const sGold = () => { beep(700,.1,"triangle",.12); setTimeout(()=>beep(1050,.15,"triangle",.12),90); };
+const sHit = () => beep(150,.25,"sawtooth",.15);
+const sOver = () => { beep(300,.2,"square",.1); setTimeout(()=>beep(200,.3,"square",.1),180); };
+
+// ---------- управление ----------
+function movePointer(x,y){ tx = x*devicePixelRatio; ty = y*devicePixelRatio; }
+addEventListener("pointermove", e => movePointer(e.clientX, e.clientY), {passive:true});
+addEventListener("pointerdown", e => movePointer(e.clientX, e.clientY), {passive:true});
+addEventListener("touchmove", e => { if(e.touches[0]) movePointer(e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
+
+// ---------- спавн ----------
+function baseSpeed(){ return (0.12 + Math.min(0.5, score/900)) * cfg.speed * devicePixelRatio; }
+function spawnStar(){
+  const gold = Math.random() < 0.12;
+  stars.push({ x: 30+Math.random()*(W-60), y: -40, r: gold?22:15, gold, vy: baseSpeed()*(gold?0.85:1), drift:(Math.random()-0.5)*0.4, ph:Math.random()*6.28 });
+}
+function spawnCloud(){
+  clouds.push({ x: 30+Math.random()*(W-60), y: -50, r: 30+Math.random()*16, vy: baseSpeed()*1.15, vx:(Math.random()-0.5)*1.6, ph:Math.random()*6.28 });
+}
+function spawnBat(){
+  const fromLeft = Math.random()<0.5;
+  bats.push({ x: fromLeft?-40:W+40, y: 80+Math.random()*(H*0.55), vx:(fromLeft?1:-1)*(1.6+Math.random()*1.6)*cfg.speed, amp: 26+Math.random()*40, ph: Math.random()*6.28, r: 22 });
+}
+
+// ---------- эффекты ----------
+function burst(x,y,color,n){ for(let i=0;i<n;i++){ const a=Math.random()*6.28, s=(1+Math.random()*3)*devicePixelRatio;
+  parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,life:1,color}); } }
+function floatMsg(x,y,text,color){ msgs.push({x,y,text,color,life:1}); }
+
+// ---------- логика ----------
+function loseLife(reason){
+  if(invul>0) return;
+  lives--; invul = 1.3; combo = 0; sHit();
+  burst(lx,ly,"#ff6b6b",14);
+  if(lives<=0) gameOver();
+}
+function gameOver(){
+  state = "over"; sOver();
+  const key = "lumis_best_"+diff;
+  const best = +(localStorage.getItem(key)||0);
+  const isNew = score > best;
+  if(isNew) localStorage.setItem(key, score);
+  document.getElementById("overTitle").textContent = isNew ? "Новый рекорд! 🌟" : "Хвостик устал 🐉";
+  document.getElementById("overText").textContent = "Счёт: " + score + " · Лучшая серия: " + bestCombo;
+  document.getElementById("overBest").textContent = "Рекорд (" + cfg.name + "): " + Math.max(best, score);
+  show("overOv"); hide("pauseBtn");
+}
+function mult(){ return 1 + Math.min(4, Math.floor(combo/5)); }
+
+function update(dt){
+  elapsed += dt;
+  // Лумис догоняет палец
+  const k = 0.12;
+  const nx = lx + (tx-lx)*k, ny = ly + (ty-ly)*k;
+  vx = (nx-lx)/dt/60; lx = nx; ly = ny;
+  if(invul>0) invul -= dt;
+
+  // спавн
+  spawnT -= dt*1000;
+  if(spawnT<=0){ spawnT = cfg.spawn*(0.75+Math.random()*0.5);
+    if(Math.random() < cfg.cloud) spawnCloud(); else spawnStar();
+    if(score >= cfg.batScore && Math.random()<0.3) spawnBat();
+  }
+
+  // звёзды
+  for(let i=stars.length-1;i>=0;i--){
+    const s = stars[i]; s.ph += dt*3;
+    s.y += s.vy*dt*60; s.x += Math.sin(s.ph)*s.drift*dt*60;
+    if(s.y > H+60){ stars.splice(i,1);
+      if(!s.gold){ combo = 0; } continue; }
+    const dx=s.x-lx, dy=s.y-ly;
+    if(dx*dx+dy*dy < (R+ (s.gold?18:12))**2 * (devicePixelRatio*devicePixelRatio) && Math.abs(s.y-ly) < 90*devicePixelRatio){
+      stars.splice(i,1);
+      if(s.gold){
+        score += 5*mult(); combo++; bestCombo=Math.max(bestCombo,combo); sGold();
+        burst(s.x,s.y,"#ffd54f",18); floatMsg(s.x,s.y,"+"+5*mult(),"#ffd54f");
+        if(Math.random()<0.22 && lives<cfg.lives){ lives++; floatMsg(s.x,s.y-30,"+1 ❤","#ff8fa3"); }
+      } else {
+        combo++; bestCombo=Math.max(bestCombo,combo); score += mult(); sCatch(mult());
+        burst(s.x,s.y,"#fff6a3",10); floatMsg(s.x,s.y,"+"+mult(),"#fff6a3");
+      }
+    }
+  }
+  // тучи
+  for(let i=clouds.length-1;i>=0;i--){
+    const c = clouds[i]; c.ph += dt*2;
+    c.y += c.vy*dt*60; c.x += c.vx*dt*60 + Math.sin(c.ph)*0.8;
+    if(c.y>H+80||c.x<-90||c.x>W+90){ clouds.splice(i,1); continue; }
+    const dx=c.x-lx, dy=c.y-ly;
+    if(dx*dx+dy*dy < (R*0.8)**2) { clouds.splice(i,1); loseLife(); floatMsg(c.x,c.y,"ай!","#ff6b6b"); }
+  }
+  // мыши
+  for(let i=bats.length-1;i>=0;i--){
+    const b = bats[i]; b.ph += dt*6;
+    b.x += b.vx*dt*60; b.y += Math.sin(b.ph)*b.amp*dt*20;
+    if(b.x<-80||b.x>W+80){ bats.splice(i,1); continue; }
+    const dx=b.x-lx, dy=b.y-ly;
+    if(dx*dx+dy*dy < (R*0.9)**2){ bats.splice(i,1); loseLife(); floatMsg(b.x,b.y,"ай!","#ff6b6b"); }
+  }
+  // частицы и надписи
+  for(let i=parts.length-1;i>=0;i--){ const p=parts[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=0.12; p.life-=dt*1.6; if(p.life<=0)parts.splice(i,1); }
+  for(let i=msgs.length-1;i>=0;i--){ const m=msgs[i]; m.y-=40*dt; m.life-=dt*0.9; if(m.life<=0)msgs.splice(i,1); }
+}
+
+// ---------- рисование ----------
+function drawDragon(t){
+  const tilt = Math.max(-0.5, Math.min(0.5, vx*0.04));
+  const flap = Math.sin(t*11)*0.9;
+  const blink = (t % 3.7) < 0.14;
+  const x = lx, y = ly;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(tilt);
+
+  // сияние
+  const g = ctx.createRadialGradient(0,0,10,0,0,90*devicePixelRatio);
+  g.addColorStop(0,"rgba(130,230,255,.28)"); g.addColorStop(1,"rgba(130,230,255,0)");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,90*devicePixelRatio,0,6.29); ctx.fill();
+
+  // крылья
+  const wing = (side)=>{
+    ctx.save(); ctx.scale(side,1); ctx.rotate(flap*0.5);
+    ctx.beginPath(); ctx.ellipse(46,-14,30,14,-0.5,0,6.29);
+    ctx.fillStyle="rgba(180,240,255,.75)"; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(50,-16,20,9,-0.4,0,6.29);
+    ctx.fillStyle="rgba(255,255,255,.5)"; ctx.fill(); ctx.restore();
+  };
+  wing(-1); wing(1);
+
+  // хвост
+  ctx.beginPath(); ctx.moveTo(0,26);
+  ctx.quadraticCurveTo(-8,46,4,56);
+  ctx.strokeStyle="#2fbfae"; ctx.lineWidth=10*devicePixelRatio*0.6; ctx.lineCap="round"; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(2,52); ctx.lineTo(4,64); ctx.lineTo(12,54); ctx.closePath();
+  ctx.fillStyle="#ffb85c"; ctx.fill();
+
+  // тело
+  const bg = ctx.createLinearGradient(-30,-30,30,30);
+  bg.addColorStop(0,"#4fd6c2"); bg.addColorStop(1,"#2aa9c9");
+  ctx.beginPath(); ctx.ellipse(0,0,44,40,0,0,6.29); ctx.fillStyle=bg; ctx.fill();
+  // живот
+  ctx.beginPath(); ctx.ellipse(0,12,24,18,0,0,6.29); ctx.fillStyle="#fdf3d8"; ctx.fill();
+
+  // рожки и шипы
+  ctx.fillStyle="#ffb85c";
+  ctx.beginPath(); ctx.moveTo(-14,-36); ctx.lineTo(-10,-52); ctx.lineTo(-4,-38); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(14,-36); ctx.lineTo(10,-52); ctx.lineTo(4,-38); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-30,4); ctx.lineTo(-42,8); ctx.lineTo(-30,14); ctx.closePath(); ctx.fill();
+
+  // глаза
+  const look = Math.max(-3,Math.min(3,vx*0.6));
+  ctx.fillStyle="#fff";
+  ctx.beginPath(); ctx.arc(-14,-12,11,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(14,-12,11,0,6.29); ctx.fill();
+  if(blink){ ctx.strokeStyle="#1d3b4a"; ctx.lineWidth=2.4*devicePixelRatio;
+    ctx.beginPath(); ctx.moveTo(-22,-12); ctx.lineTo(-7,-12); ctx.moveTo(7,-12); ctx.lineTo(22,-12); ctx.stroke();
+  } else {
+    ctx.fillStyle="#1d3b4a";
+    ctx.beginPath(); ctx.arc(-14+look,-11,5,0,6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(14+look,-11,5,0,6.29); ctx.fill();
+    ctx.fillStyle="#fff";
+    ctx.beginPath(); ctx.arc(-15.5+look,-13,1.8,0,6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(12.5+look,-13,1.8,0,6.29); ctx.fill();
+  }
+  // щёчки и улыбка
+  ctx.fillStyle="rgba(255,130,150,.55)";
+  ctx.beginPath(); ctx.arc(-24,-2,6,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(24,-2,6,0,6.29); ctx.fill();
+  ctx.strokeStyle="#1d3b4a"; ctx.lineWidth=2.2*devicePixelRatio; ctx.lineCap="round";
+  ctx.beginPath(); ctx.arc(0,0,9,0.35,Math.PI-0.35); ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawCloud(c,t){
+  ctx.save(); ctx.translate(c.x,c.y);
+  const wob = Math.sin(c.ph)*0.06; ctx.rotate(wob);
+  ctx.fillStyle="#3a3f5c";
+  [[0,0,26],[-24,6,18],[24,6,18],[-12,-10,15],[12,-10,15]].forEach(([x,y,r])=>{
+    ctx.beginPath(); ctx.arc(x*devicePixelRatio,y*devicePixelRatio,r*devicePixelRatio,0,6.29); ctx.fill(); });
+  // глаза-молнии
+  ctx.fillStyle="#ffe066";
+  ctx.beginPath(); ctx.arc(-10,-2,3.5,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(10,-2,3.5,0,6.29); ctx.fill();
+  ctx.strokeStyle="#ffe066"; ctx.lineWidth=2; ctx.lineCap="round";
+  ctx.beginPath(); ctx.moveTo(-16,8); ctx.lineTo(-6,12); ctx.moveTo(6,12); ctx.lineTo(16,8); ctx.stroke();
+  ctx.restore();
+}
+
+function drawBat(b,t){
+  ctx.save(); ctx.translate(b.x,b.y);
+  const f = Math.sin(b.ph*2)*0.8;
+  ctx.fillStyle="#2b2b3d";
+  ctx.beginPath(); ctx.ellipse(0,0,14,10,0,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-16,-4,12,5+Math.abs(f)*4,f*0.6,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(16,-4,12,5+Math.abs(f)*4,-f*0.6,0,6.29); ctx.fill();
+  ctx.fillStyle="#ff5b5b";
+  ctx.beginPath(); ctx.arc(-5,-2,2.5,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(5,-2,2.5,0,6.29); ctx.fill();
+  // ушки
+  ctx.beginPath(); ctx.moveTo(-10,-8); ctx.lineTo(-12,-16); ctx.lineTo(-4,-10); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(10,-8); ctx.lineTo(12,-16); ctx.lineTo(4,-10); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawStar(s,t){
+  ctx.save(); ctx.translate(s.x,s.y); ctx.rotate(Math.sin(s.ph)*0.4);
+  const r=s.r, col = s.gold ? "#ffd54f" : "#fff6a3";
+  const glow = ctx.createRadialGradient(0,0,2,0,0,r*2);
+  glow.addColorStop(0, s.gold?"rgba(255,213,79,.7)":"rgba(255,246,163,.55)");
+  glow.addColorStop(1,"rgba(255,246,163,0)");
+  ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(0,0,r*2,0,6.29); ctx.fill();
+  ctx.fillStyle=col; ctx.beginPath();
+  for(let i=0;i<10;i++){ const a=i*Math.PI/5-Math.PI/2, rr=i%2?r*0.45:r;
+    ctx[i?"lineTo":"moveTo"](Math.cos(a)*rr,Math.sin(a)*rr); }
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawHUD(){
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0);
+  const s = devicePixelRatio;
+  ctx.font = "bold "+(20*s)+"px Segoe UI, sans-serif";
+  ctx.textAlign="left";
+  ctx.fillStyle="#fff";
+  let hearts=""; for(let i=0;i<Math.max(0,lives);i++) hearts+="❤️";
+  ctx.fillText(hearts, 14*s, 34*s);
+  ctx.textAlign="center";
+  ctx.fillText("⭐ "+score, W/2, 34*s);
+  if(combo>=5){ ctx.fillStyle="#ffd54f"; ctx.fillText("×"+mult()+" комбо!", W/2, 62*s); }
+  ctx.restore();
+}
+
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.05,(now-last)/1000); last = now;
+  const t = now/1000;
+  ctx.setTransform(1,0,0,1,0,0);
+  // фон
+  const sky = ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,"#0b1030"); sky.addColorStop(0.7,"#1a1f4d"); sky.addColorStop(1,"#2b2260");
+  ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+  for(const b of bgStars){ const a=0.35+0.35*Math.sin(t*2+b.p);
+    ctx.fillStyle="rgba(255,255,255,"+a.toFixed(2)+")";
+    ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,6.29); ctx.fill(); }
+  // луна
+  ctx.fillStyle="rgba(255,244,214,.9)"; ctx.beginPath(); ctx.arc(W-70*devicePixelRatio,90*devicePixelRatio,34*devicePixelRatio,0,6.29); ctx.fill();
+  ctx.fillStyle="#1a1f4d"; ctx.beginPath(); ctx.arc(W-56*devicePixelRatio,82*devicePixelRatio,30*devicePixelRatio,0,6.29); ctx.fill();
+
+  if(state==="play" || state==="pause"){
+    for(const s of stars) drawStar(s,t);
+    for(const c of clouds) drawCloud(c,t);
+    for(const b of bats) drawBat(b,t);
+    // Лумис мигает при неуязвимости
+    const visible = invul<=0 || Math.floor(t*12)%2===0;
+    if(visible) drawDragon(t);
+    for(const p of parts){ ctx.globalAlpha=Math.max(0,p.life);
+      ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(p.x,p.y,3*devicePixelRatio,0,6.29); ctx.fill(); }
+    ctx.globalAlpha=1;
+    ctx.font = (16*devicePixelRatio)+"px Segoe UI, sans-serif"; ctx.textAlign="center";
+    for(const m of msgs){ ctx.globalAlpha=Math.max(0,m.life); ctx.fillStyle=m.color; ctx.fillText(m.text,m.x,m.y); }
+    ctx.globalAlpha=1;
+    drawHUD();
+  }
+  if(state==="play") update(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+function show(id){ $(id).classList.remove("hidden"); }
+function hide(id){ $(id).classList.add("hidden"); }
+function startGame(d){
+  diff = d; cfg = DIFF[d];
+  score=0; lives=cfg.lives; combo=0; bestCombo=0; elapsed=0;
+  stars=[]; clouds=[]; bats=[]; parts=[]; msgs=[]; spawnT=600; invul=0;
+  lx=tx=W/2; ly=ty=H*0.7;
+  hide("menu"); hide("overOv"); hide("pauseOv"); show("pauseBtn");
+  state="play";
+}
+function showBest(){
+  const k = localStorage.getItem("lumis_best_easy");
+  const n = localStorage.getItem("lumis_best_normal");
+  const h = localStorage.getItem("lumis_best_hard");
+  $("best").textContent = "Рекорды — 🐢 " + (k||0) + " · 🌙 " + (n||0) + " · 🔥 " + (h||0);
+}
+document.querySelectorAll(".diff").forEach(b => b.addEventListener("click", ()=> startGame(b.dataset.d)));
+$("againBtn").addEventListener("click", ()=> startGame(diff));
+$("menuBtn").addEventListener("click", ()=>{ hide("overOv"); hide("pauseOv"); hide("pauseBtn"); show("menu"); showBest(); state="menu"; });
+$("pauseBtn").addEventListener("click", ()=>{ if(state==="play"){ state="pause"; show("pauseOv"); } });
+$("resumeBtn").addEventListener("click", ()=>{ hide("pauseOv"); state="play"; last=performance.now(); });
+$("quitBtn").addEventListener("click", ()=>{ hide("pauseOv"); hide("pauseBtn"); show("menu"); showBest(); state="menu"; });
+showBest();
+</script>
+</body>
+</html>
