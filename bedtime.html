@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сказка на ночь | Мир Лумиса</title>
+    <style>
+        :root {
+            --bg-deep: #03050a;
+            --bg-teal: #0a1f24;
+            --gold-light: #ffd700;
+            --text-main: #e0f2f1;
+            --glow-color: rgba(255, 215, 0, 0.4);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: radial-gradient(circle at center bottom, var(--bg-teal), var(--bg-deep));
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .stars {
+            position: fixed; inset: 0; pointer-events: none; z-index: -1;
+            background-image: radial-gradient(white 1px, transparent 1px);
+            background-size: 60px 60px; opacity: 0.1;
+        }
+
+        main {
+            max-width: 600px; width: 90%; text-align: center;
+            padding: 2rem; position: relative; z-index: 10;
+        }
+
+        h1 {
+            font-size: 2rem; color: var(--gold-light);
+            text-shadow: 0 0 15px var(--glow-color);
+            margin-bottom: 2rem; letter-spacing: 1px;
+        }
+
+        .tale-container {
+            min-height: 220px; display: flex;
+            flex-direction: column; justify-content: center;
+            margin-bottom: 2rem; line-height: 1.8;
+            font-size: 1.15rem; opacity: 0.9;
+        }
+
+        .tale-text { margin-bottom: 1.5rem; white-space: pre-wrap; }
+
+        .signature {
+            font-style: italic; color: var(--gold-light);
+            font-size: 1rem; opacity: 0;
+            transition: opacity 1.5s ease;
+            visibility: hidden;
+        }
+        .signature.visible { opacity: 1; visibility: visible; }
+
+        .start-btn {
+            background: linear-gradient(135deg, #b8860b, #ffd700);
+            color: #03050a; border: none;
+            padding: 14px 32px; border-radius: 30px;
+            font-family: inherit; font-size: 1.1rem;
+            font-weight: bold; cursor: pointer;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+            transition: transform 0.4s ease, box-shadow 0.4s ease, opacity 0.8s ease, visibility 0.8s;
+        }
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+        }
+        .start-btn:focus-visible {
+            outline: 3px solid white; outline-offset: 4px;
+        }
+        .start-btn.hidden {
+            opacity: 0; pointer-events: none;
+            visibility: hidden;
+            transform: translateY(10px);
+        }
+
+        /* Экран засыпания */
+        .sleep-overlay {
+            position: fixed; inset: 0;
+            background: #000; z-index: 100;
+            opacity: 0; pointer-events: none;
+            visibility: hidden;
+            transition: opacity 3s ease, visibility 3s;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 2.5rem; padding: 2rem;
+        }
+        .sleep-overlay.active {
+            opacity: 1; pointer-events: auto; visibility: visible;
+        }
+
+        .sleep-text {
+            color: rgba(255, 215, 0, 0.3);
+            font-size: 1.2rem; letter-spacing: 3px;
+            animation: breathe 5s infinite ease-in-out;
+        }
+
+        @keyframes breathe {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Кнопка пробуждения */
+        .wake-btn {
+            background: transparent;
+            border: 1px solid rgba(255, 215, 0, 0.4);
+            color: rgba(255, 215, 0, 0.7);
+            padding: 10px 26px; border-radius: 25px;
+            font-family: inherit; font-size: 0.95rem;
+            cursor: pointer; letter-spacing: 1px;
+            transition: background 0.4s, color 0.4s, border-color 0.4s;
+        }
+        .wake-btn:hover, .wake-btn:focus-visible {
+            background: rgba(255, 215, 0, 0.1);
+            color: var(--gold-light);
+            border-color: var(--gold-light);
+        }
+        .wake-btn:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 4px; }
+
+        /* Доступность */
+        .visually-hidden {
+            position: absolute; width: 1px; height: 1px;
+            margin: -1px; padding: 0; overflow: hidden;
+            clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            body, .signature, .start-btn, .sleep-overlay, .wake-btn { transition: none; }
+            .sleep-text { animation: none; opacity: 0.4; }
+        }
+
+        @media (max-width: 480px) {
+            .tale-container { font-size: 1.05rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars"></div>
+
+    <div id="liveRegion" class="visually-hidden" aria-live="polite"></div>
+
+    <main>
+        <h1>Сказка на ночь</h1>
+
+        <div class="tale-container">
+            <p class="tale-text" id="taleText"></p>
+            <p class="signature" id="signature">Уруар. Я рядом.</p>
+        </div>
+
+        <button class="start-btn" id="startBtn" aria-label="Начать чтение сказки">Расскажи сказку</button>
+    </main>
+
+    <div class="sleep-overlay" id="sleepOverlay" role="dialog" aria-modal="true" aria-label="Экран засыпания. Нажмите Проснуться, чтобы вернуться.">
+        <p class="sleep-text">СПОКОЙНОЙ НОЧИ</p>
+        <button class="wake-btn" id="wakeBtn">Проснуться</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const btn = document.getElementById('startBtn');
+            const taleEl = document.getElementById('taleText');
+            const sigEl = document.getElementById('signature');
+            const overlay = document.getElementById('sleepOverlay');
+            const wakeBtn = document.getElementById('wakeBtn');
+            const liveRegion = document.getElementById('liveRegion');
+
+            const tales = [
+                "Лумис сидел на краю облака и смотрел, как звёзды зажигаются одна за другой. Каждая звезда была чьим-то тёплым воспоминанием, и он бережно собирал их, чтобы утром подарить тем, кто забыл, как светить.",
+                "Сеня нашёл под кроватью потерянный носок. Он не стал его выбрасывать, а положил рядом с собой и замурчал. Иногда самые важные вещи — это те, которые кажутся никому не нужными, пока кто-то не согреет их своим теплом.",
+                "В лесу росло дерево, которое никогда не сбрасывало листья. Оно хранило в каждом листочке шёпот ветра, смех детей и тишину снега. Лумис приходил к нему слушать, как дышит мир, и засыпал под этот бесконечный, добрый звук.",
+                "Однажды дождь решил стать ласковым. Он перестал стучать и начал гладить крыши домов, словно кот лапой. Люди проснулись и почувствовали, что даже небо может быть нежным, если его попросить об этом тихим сердцем.",
+                "Лумис нашёл в траве осколок зеркала. Вместо того чтобы смотреться в него, он повернул осколок к солнцу и направил зайчик на стену старой хижины. Весь день по стене бегал маленький светлячок, и никто не знал, что это просто отражение доброты.",
+                "Звёзды договорились мигать в ритме дыхания спящего ребёнка. Когда он вдыхал — они загорались ярче, когда выдыхал — мягко тускнели. Так вселенная училась дышать вместе с теми, кого любила больше всего.",
+                "Сеня принёс в дом запах осеннего леса. Он лёг у порога и закрыл глаза, а вокруг него начали расти невидимые грибы счастья. Кто наступал на них — сразу вспоминал, что дома его ждут, и улыбка возвращалась сама собой."
+            ];
+
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            // Спокойный темп: буква появляется медленно, с лёгкой неравномерностью, как от руки
+            const TYPE_SPEED = reduceMotion ? 0 : 85;
+
+            let typeTimer = null;
+            let sleepTimer = null;
+            let lastTale = -1;
+
+            function typeWriter(text, onDone) {
+                taleEl.textContent = '';
+                if (TYPE_SPEED === 0) { taleEl.textContent = text; onDone(); return; }
+                let i = 0;
+                (function type() {
+                    if (i < text.length) {
+                        taleEl.textContent += text[i];
+                        i++;
+                        typeTimer = setTimeout(type, TYPE_SPEED + Math.random() * 45);
+                    } else {
+                        onDone();
+                    }
+                })();
+            }
+
+            function startSleepTimer(ms) {
+                clearTimeout(sleepTimer);
+                sleepTimer = setTimeout(() => {
+                    overlay.classList.add('active');
+                    wakeBtn.focus();
+                }, ms);
+            }
+
+            function speakTale(text) {
+                const fallback = () => startSleepTimer(30000);
+                if (!('speechSynthesis' in window)) { fallback(); return; }
+                try {
+                    const msg = new SpeechSynthesisUtterance(text);
+                    msg.lang = 'ru-RU';
+                    msg.rate = 0.85;
+                    msg.onend = () => startSleepTimer(15000);
+                    msg.onerror = fallback;
+                    window.speechSynthesis.speak(msg);
+                } catch (e) { fallback(); }
+            }
+
+            function finishTale(text) {
+                sigEl.classList.add('visible');
+                liveRegion.textContent = text + ' Уруар. Я рядом.';
+                // Базовый таймер сна: сработает, даже если голос замолчал и не сообщил о конце
+                startSleepTimer(30000);
+                speakTale(text);
+                // Кнопка возвращается мягко — теперь это приглашение к новой сказке
+                btn.textContent = 'Ещё сказку';
+                btn.classList.remove('hidden');
+            }
+
+            function resetState() {
+                clearTimeout(typeTimer);
+                clearTimeout(sleepTimer);
+                if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+                overlay.classList.remove('active');
+                sigEl.classList.remove('visible');
+                taleEl.textContent = '';
+                btn.textContent = 'Расскажи сказку';
+                btn.classList.remove('hidden');
+            }
+
+            function startTale() {
+                resetState();
+                btn.classList.add('hidden');
+
+                let idx;
+                do { idx = Math.floor(Math.random() * tales.length); } while (idx === lastTale);
+                lastTale = idx;
+
+                typeWriter(tales[idx], () => finishTale(tales[idx]));
+            }
+
+            btn.addEventListener('click', startTale);
+
+            // Будильник: явная кнопка возврата
+            wakeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                resetState();
+                btn.focus();
+            });
+
+            // Клик по тёмному экрану тоже возвращает
+            overlay.addEventListener('click', () => {
+                resetState();
+                btn.focus();
+            });
+
+            // Клик в любом месте страницы (пока не темно) отодвигает сон
+            document.addEventListener('click', () => {
+                if (!overlay.classList.contains('active') && sigEl.classList.contains('visible')) {
+                    startSleepTimer(30000);
+                }
+            });
+
+            // Уход со страницы выключает голос
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden && 'speechSynthesis' in window) {
+                    try { window.speechSynthesis.cancel(); } catch (e) {}
+                }
+            });
+        });
+    </script>
+</body>
+</html>
