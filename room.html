@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Комната Лумиса</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Comfortaa', 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(135deg, #1e1535 0%, #2d1b4e 40%, #3d2466 70%, #1e1535 100%);
+    min-height: 100vh; color: #f5e6d3; overflow-x: hidden;
+  }
+  .nav-back {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 20px; margin: 20px;
+    background: rgba(78, 205, 196, 0.1);
+    border: 1px solid rgba(78, 205, 196, 0.3);
+    border-radius: 25px; color: #5fe8de;
+    text-decoration: none; font-size: 0.95em;
+  }
+  .page-header { text-align: center; padding: 40px 20px 20px; }
+  .page-header h1 {
+    font-family: 'Caveat', cursive; font-size: 3em;
+    color: #ffd700; margin-bottom: 10px;
+  }
+  .page-header .subtitle { font-size: 1em; color: #b8a8d8; letter-spacing: 1px; }
+  .room-scene {
+    position: relative; max-width: 900px; margin: 30px auto;
+    padding: 40px 20px; min-height: 500px;
+  }
+  .room-object {
+    position: absolute; cursor: pointer; user-select: none;
+    transition: transform 0.3s ease;
+  }
+  .room-object:hover { transform: scale(1.1); }
+  .room-object .emoji { font-size: 3em; display: block; text-align: center; }
+  .room-object .label {
+    font-family: 'Caveat', cursive; font-size: 1.1em;
+    color: #ffe066; text-align: center; margin-top: 5px;
+  }
+  .obj-window { top: 20px; left: 50%; transform: translateX(-50%); }
+  .obj-shelf { top: 100px; left: 10%; }
+  .obj-yarn { top: 100px; right: 10%; }
+  .obj-garland { top: 60px; left: 30%; }
+  .obj-cocoa { bottom: 80px; left: 20%; }
+  .obj-pillow { bottom: 60px; right: 20%; }
+  .obj-lumis { bottom: 120px; left: 50%; transform: translateX(-50%); }
+  .story-card {
+    max-width: 700px; margin: 30px auto; padding: 35px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(78, 205, 196, 0.2);
+    border-radius: 25px; display: none;
+  }
+  .story-card.visible { display: block; }
+  .story-card h2 { font-family: 'Caveat', cursive; font-size: 2em; color: #ffd700; margin-bottom: 15px; }
+  .story-card p { font-size: 1.05em; line-height: 1.8; color: #f3e7d8; }
+  .story-card .close-btn {
+    display: inline-block; margin-top: 20px; padding: 8px 20px;
+    background: rgba(255, 215, 0, 0.15);
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    border-radius: 20px; color: #ffd700; cursor: pointer;
+    font-family: inherit; font-size: 0.9em;
+  }
+  .final-message {
+    max-width: 700px; margin: 50px auto 30px; padding: 40px 30px;
+    text-align: center;
+    background: linear-gradient(135deg, rgba(78, 205, 196, 0.1), rgba(255, 215, 0, 0.1));
+    border: 2px solid rgba(255, 215, 0, 0.3); border-radius: 25px;
+  }
+  .final-message .quote { font-family: 'Caveat', cursive; font-size: 1.6em; color: #ffd700; line-height: 1.5; }
+  .site-footer { text-align: center; padding: 20px 0 30px; font-size: 0.85em; color: #b8a8d8; }
+  @media (max-width: 700px) {
+    .room-scene { min-height: 700px; padding: 60px 10px; }
+    .room-object .emoji { font-size: 2.2em; }
+    .room-object .label { font-size: 0.9em; }
+    .obj-shelf { top: 80px; left: 5%; }
+    .obj-yarn { top: 80px; right: 5%; }
+    .obj-cocoa { bottom: 150px; left: 10%; }
+    .obj-pillow { bottom: 130px; right: 10%; }
+    .obj-lumis { bottom: 30px; }
+    .page-header h1 { font-size: 2.2em; }
+  }
+</style>
+</head>
+<body>
+<a class="nav-back" href="index.html">← Назад к Лумису</a>
+<header class="page-header">
+  <h1>Комната Лумиса</h1>
+  <div class="subtitle">Нажми на предмет — узнай его историю</div>
+</header>
+<main>
+  <div class="room-scene">
+    <div class="room-object obj-window" data-story="window" tabindex="0" role="button">
+      <span class="emoji">🪟</span><div class="label">Окно</div>
+    </div>
+    <div class="room-object obj-shelf" data-story="shelf" tabindex="0" role="button">
+      <span class="emoji">📚</span><div class="label">Книги</div>
+    </div>
+    <div class="room-object obj-yarn" data-story="yarn" tabindex="0" role="button">
+      <span class="emoji">🧶</span><div class="label">Пряжа</div>
+    </div>
+    <div class="room-object obj-garland" data-story="garland" tabindex="0" role="button">
+      <span class="emoji">✨</span><div class="label">Гирлянда</div>
+    </div>
+    <div class="room-object obj-cocoa" data-story="cocoa" tabindex="0" role="button">
+      <span class="emoji">☕</span><div class="label">Какао</div>
+    </div>
+    <div class="room-object obj-pillow" data-story="pillow" tabindex="0" role="button">
+      <span class="emoji">🛋️</span><div class="label">Подушка</div>
+    </div>
+    <div class="room-object obj-lumis" data-story="lumis" tabindex="0" role="button">
+      <span class="emoji">🐉</span><div class="label">Лумис</div>
+    </div>
+  </div>
+
+  <div class="story-card" id="story-card">
+    <h2 id="story-title"></h2>
+    <p id="story-text"></p>
+    <button class="close-btn" id="close-story">Закрыть</button>
+  </div>
+
+  <div class="final-message">
+    <div class="quote">«Каждый предмет здесь — это чьё-то воспоминание.<br>Комната живёт, пока в ней есть тот, кто слушает тишину.»</div>
+  </div>
+</main>
+<footer class="site-footer">Сделано с любовью и бирюзовой пряжей · © 2026 Лумис</footer>
+<script>
+  const stories = {
+    window: { title: '🪟 Окно со звёздами', text: 'Лумис любит смотреть в окно поздно вечером. Не потому что ждёт кого-то — а потому что звёзды напоминают ему: даже в самой тёмной ночи есть свет. Он считает их по одной, засыпая.' },
+    shelf: { title: '📚 Полка с книгами', text: 'Здесь живут истории, которые ещё не рассказаны. Лумис не читает их — он слушает. Каждая книга шепчет ему что-то своё, когда в комнате тихо.' },
+    yarn: { title: '🧶 Корзинка с пряжей', text: 'Это не просто пряжа. Это материал для чудес. Из неё Лумис вяжет маленькие подарки для тех, кому грустно. Утром на подушке иногда появляется крошечный шарфик. Для кота. Для звезды. Для тебя.' },
+    garland: { title: '✨ Гирлянда', text: 'Лумис включает её, когда становится слишком тихо. Не чтобы разогнать тишину — а чтобы сделать её тёплой. Каждая лампочка — это маленькое «я здесь».' },
+    cocoa: { title: '☕ Чашка какао', text: 'Какао остывает медленно. Лумис любит смотреть, как поднимается пар — он похож на маленькие облачка, в которых можно потеряться.' },
+    pillow: { title: '🛋️ Подушка', text: 'На этой подушке спят все, кто приходит в гости. Лумис заранее взбивает её и кладёт рядом плед. Он знает: усталость не уходит от слов. Она уходит от ощущения, что тебя ждали.' },
+    lumis: { title: '🐉 Лумис', text: 'Он сидит в центре комнаты не потому что главный. А потому что отсюда видно всех. Он следит, чтобы какао не остыло, книги не упали, а гирлянда не перегорела. И чтобы ты — если зайдёшь — почувствовал: здесь тебе рады. Всегда.' }
+  };
+  const card = document.getElementById('story-card');
+  const titleEl = document.getElementById('story-title');
+  const textEl = document.getElementById('story-text');
+  const closeBtn = document.getElementById('close-story');
+  function showStory(key) {
+    const story = stories[key]; if (!story) return;
+    titleEl.textContent = story.title; textEl.textContent = story.text;
+    card.classList.add('visible');
+  }
+  document.querySelectorAll('.room-object').forEach(obj => {
+    obj.addEventListener('click', () => showStory(obj.dataset.story));
+    obj.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showStory(obj.dataset.story); } });
+  });
+  closeBtn.addEventListener('click', () => card.classList.remove('visible'));
+</script>
+</body>
+</html>
