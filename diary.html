@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Дневник Лумиса | Мир Лумиса</title>
+    <style>
+        :root {
+            /* Палитра старой книги */
+            --paper-bg: #fdf6e3;
+            --paper-shadow: #e6dcc3;
+            --ink-color: #4a3b2c;
+            --accent-gold: #b8860b;
+            --faint-line: rgba(74, 59, 44, 0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background: radial-gradient(circle at center, #d4c5a9, #a89878);
+            color: var(--ink-color);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            line-height: 1.7;
+        }
+
+        /* Страница дневника */
+        .diary-page {
+            background: var(--paper-bg);
+            max-width: 600px;
+            width: 100%;
+            padding: 3rem;
+            border-radius: 4px;
+            box-shadow: 
+                0 10px 30px rgba(0,0,0,0.2),
+                inset 0 0 60px rgba(184, 134, 11, 0.05);
+            position: relative;
+            /* Эффект лёгкой текстуры бумаги */
+            background-image: linear-gradient(var(--faint-line) 1px, transparent 1px);
+            background-size: 100% 2em;
+            background-position: 0 1.5em;
+        }
+
+        /* Декоративный переплёт слева */
+        .diary-page::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 12px;
+            background: linear-gradient(to right, rgba(0,0,0,0.1), transparent);
+            border-right: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .date-header {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent-gold);
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--faint-line);
+            padding-bottom: 0.5rem;
+        }
+
+        .entry-text {
+            font-size: 1.15rem;
+            margin-bottom: 0.6rem;
+            min-height: 6em; /* Резервируем место */
+            transition: opacity 0.4s ease;
+        }
+
+        .entry-author {
+            font-size: 0.85rem;
+            font-style: italic;
+            color: var(--accent-gold);
+            margin-bottom: 2rem;
+            min-height: 1.5em;
+            transition: opacity 0.4s ease;
+        }
+
+        .entry-text.fade, .entry-author.fade {
+            opacity: 0;
+        }
+
+        .buttons-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .new-entry-btn, .write-toggle-btn {
+            background: none;
+            border: 1px solid var(--accent-gold);
+            color: var(--ink-color);
+            padding: 10px 24px;
+            border-radius: 20px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .new-entry-btn:hover, .write-toggle-btn:hover,
+        .new-entry-btn:focus-visible, .write-toggle-btn:focus-visible {
+            background: var(--accent-gold);
+            color: var(--paper-bg);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(184, 134, 11, 0.3);
+        }
+
+        .new-entry-btn:focus-visible, .write-toggle-btn:focus-visible,
+        textarea:focus-visible {
+            outline: 2px solid var(--ink-color);
+            outline-offset: 3px;
+        }
+
+        .new-entry-btn:active, .write-toggle-btn:active {
+            transform: translateY(0);
+        }
+
+        .new-entry-btn:disabled {
+            opacity: 0.5;
+            cursor: default;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Форма пополнения дневника */
+        .write-form {
+            margin-top: 1.5rem;
+            border-top: 1px dashed var(--faint-line);
+            padding-top: 1.5rem;
+        }
+
+        .write-form.hidden { display: none; }
+
+        .write-form label {
+            display: block;
+            font-size: 0.9rem;
+            margin-bottom: 0.6rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--accent-gold);
+        }
+
+        .write-form textarea {
+            width: 100%;
+            min-height: 110px;
+            padding: 12px 16px;
+            border: 1px solid var(--accent-gold);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.5);
+            color: var(--ink-color);
+            font-family: inherit;
+            font-size: 1rem;
+            line-height: 1.6;
+            resize: vertical;
+            transition: box-shadow 0.3s ease;
+        }
+
+        .write-form textarea:focus {
+            box-shadow: 0 0 12px rgba(184, 134, 11, 0.25);
+        }
+
+        .write-form .form-hint {
+            font-size: 0.85rem;
+            color: rgba(74, 59, 44, 0.65);
+            margin-top: 0.6rem;
+        }
+
+        .write-form .form-error {
+            font-size: 0.85rem;
+            color: #a33;
+            margin-top: 0.6rem;
+            min-height: 1.3em;
+        }
+
+        .write-form .submit-btn {
+            margin-top: 0.8rem;
+            background: var(--accent-gold);
+            border: none;
+            color: var(--paper-bg);
+            padding: 10px 28px;
+            border-radius: 20px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background 0.3s ease, transform 0.2s ease;
+        }
+
+        .write-form .submit-btn:hover { background: #9a7309; transform: translateY(-2px); }
+        .write-form .submit-btn:focus-visible { outline: 2px solid var(--ink-color); outline-offset: 3px; }
+
+        /* Доступность */
+        @media (prefers-reduced-motion: reduce) {
+            .entry-text, .entry-author, .new-entry-btn, .write-toggle-btn,
+            .write-form textarea, .write-form .submit-btn { transition: none; }
+        }
+
+        @media (max-width: 600px) {
+            .diary-page { padding: 2rem 1.5rem; }
+            .entry-text { font-size: 1.05rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <main class="diary-page" aria-label="Дневник Лумиса">
+        <div class="date-header" id="currentDate"></div>
+        
+        <p class="entry-text" id="entryText" aria-live="polite"></p>
+        <p class="entry-author" id="entryAuthor" aria-live="polite"></p>
+
+        <div class="buttons-row">
+            <button class="new-entry-btn" id="newEntryBtn" aria-label="Прочитать следующую запись из дневника">
+                <span aria-hidden="true">✦</span> Ещё запись
+            </button>
+            <button class="write-toggle-btn" id="writeToggle" aria-expanded="false" aria-controls="writeForm">
+                <span aria-hidden="true">✎</span> Вписать в дневник
+            </button>
+        </div>
+
+        <form class="write-form hidden" id="writeForm">
+            <label for="newEntryText">Новая запись Лумиса</label>
+            <textarea id="newEntryText" maxlength="500" placeholder="Сегодня я..."></textarea>
+            <p class="form-hint">Запись сохранится в этом браузере и будет листаться вместе с остальными.</p>
+            <p class="form-error" id="formError" aria-live="polite"></p>
+            <button type="submit" class="submit-btn">Сохранить запись</button>
+        </form>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const dateEl = document.getElementById('currentDate');
+            const textEl = document.getElementById('entryText');
+            const authorEl = document.getElementById('entryAuthor');
+            const btn = document.getElementById('newEntryBtn');
+            const writeToggle = document.getElementById('writeToggle');
+            const writeForm = document.getElementById('writeForm');
+            const newEntryText = document.getElementById('newEntryText');
+            const formError = document.getElementById('formError');
+
+            // Заготовки записей от лица Лумиса
+            const entries = [
+                "Сегодня ветер пах дождём и далёкими горами. Я сидел на подоконнике и слушал, как капли стучат по стеклу. Это была хорошая тишина.",
+                "Нашёл в траве потерянную пуговицу. Она блестела, как маленькая звезда. Теперь она лежит у меня на полке и хранит чьё-то тепло.",
+                "Сеня пришёл без стука, просто лёг рядом и замурчал. Иногда лучшие разговоры — это те, где не нужно ни одного слова.",
+                "Закат сегодня был цвета мёда. Я долго смотрел, как свет уходит за горизонт, и думал о том, что он обязательно вернётся завтра.",
+                "Кто-то оставил на скамейке тёплый шарф. Я обернул его вокруг себя и почувствовал, что мир всё ещё полон доброты.",
+                "Ночью звёзды говорили особенно громко. Я записал их шёпот в эту тетрадь, чтобы не забыть, когда наступит утро."
+            ];
+
+            const USER_KEY = 'lumis_diary_user_entries';
+
+            // Загрузка записей, дописанных со страницы
+            let userEntries = [];
+            const saveToStorage = (value) => {
+                try { localStorage.setItem(USER_KEY, JSON.stringify(value)); }
+                catch (e) { console.warn('Не удалось сохранить в localStorage'); }
+            };
+            try {
+                const saved = JSON.parse(localStorage.getItem(USER_KEY));
+                if (Array.isArray(saved)) userEntries = saved.filter(e => e && typeof e.text === 'string');
+            } catch (e) { userEntries = []; }
+
+            // Общий список: авторские записи + дописанные (в порядке добавления)
+            const combined = () => {
+                const list = entries.map(text => ({ text, own: false }));
+                userEntries.forEach(e => list.push({ text: e.text, own: true, date: e.date }));
+                return list;
+            };
+
+            // Установка сегодняшней даты
+            const now = new Date();
+            const options = { day: 'numeric', month: 'long', year: 'numeric' };
+            const dateStr = now.toLocaleDateString('ru-RU', options);
+            dateEl.textContent = dateStr;
+
+            // Запись дня: одна и та же для всей текущей даты
+            function entryOfDayIndex(list) {
+                // Простой детерминированный хеш строки даты вида YYYY-MM-DD
+                const iso = new Date().toISOString().slice(0, 10);
+                let hash = 0;
+                for (let i = 0; i < iso.length; i++) {
+                    hash = (hash * 31 + iso.charCodeAt(i)) >>> 0;
+                }
+                return hash % list.length;
+            }
+
+            let currentIndex = 0;
+            let isSwitching = false;
+
+            function showEntry(index) {
+                const list = combined();
+                const entry = list[index];
+                currentIndex = index;
+
+                // Плавная смена текста
+                textEl.classList.add('fade');
+                authorEl.classList.add('fade');
+                btn.disabled = true;
+
+                setTimeout(() => {
+                    textEl.textContent = entry.text;
+                    if (entry.own) {
+                        let label = 'Твоя запись';
+                        if (entry.date) {
+                            const d = new Date(entry.date);
+                            if (!isNaN(d)) {
+                                label += ' от ' + d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+                            }
+                        }
+                        authorEl.textContent = label;
+                    } else {
+                        authorEl.textContent = '';
+                    }
+                    textEl.classList.remove('fade');
+                    authorEl.classList.remove('fade');
+                    btn.disabled = false;
+                    isSwitching = false;
+                }, 400);
+            }
+
+            // При загрузке — запись дня
+            showEntry(entryOfDayIndex(combined()));
+
+            // Листание по кругу от записи дня
+            btn.addEventListener('click', () => {
+                if (isSwitching) return;
+                isSwitching = true;
+                showEntry((currentIndex + 1) % combined().length);
+            });
+
+            // Поддержка клавиатуры (click у нативной кнопки и так сработает от Enter/Space)
+            btn.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    btn.click();
+                }
+            });
+
+            // Раскрытие формы пополнения
+            writeToggle.addEventListener('click', () => {
+                const willShow = writeForm.classList.contains('hidden');
+                writeForm.classList.toggle('hidden');
+                writeToggle.setAttribute('aria-expanded', String(willShow));
+                if (willShow) {
+                    newEntryText.focus();
+                    writeToggle.querySelector('span') && (writeToggle.querySelector('span').textContent = '×');
+                    writeToggle.childNodes[writeToggle.childNodes.length - 1].textContent = ' Закрыть';
+                } else {
+                    newEntryText.blur();
+                    writeToggle.querySelector('span') && (writeToggle.querySelector('span').textContent = '✎');
+                    writeToggle.childNodes[writeToggle.childNodes.length - 1].textContent = ' Вписать в дневник';
+                }
+            });
+
+            // Добавление записи со страницы
+            writeForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const text = newEntryText.value.trim();
+                if (!text) {
+                    formError.textContent = 'Напиши хотя бы пару слов — и Лумис впишет их в дневник.';
+                    newEntryText.focus();
+                    return;
+                }
+                formError.textContent = '';
+
+                userEntries.push({ text, date: new Date().toISOString() });
+                saveToStorage(userEntries);
+
+                // Показываем только что вписанную запись
+                isSwitching = false;
+                showEntry(combined().length - 1);
+
+                // Закрываем форму и чистим поле
+                newEntryText.value = '';
+                writeForm.classList.add('hidden');
+                writeToggle.setAttribute('aria-expanded', 'false');
+                writeToggle.querySelector('span') && (writeToggle.querySelector('span').textContent = '✎');
+                writeToggle.childNodes[writeToggle.childNodes.length - 1].textContent = ' Вписать в дневник';
+            });
+        });
+    </script>
+</body>
+</html>
