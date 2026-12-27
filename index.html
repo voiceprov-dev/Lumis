@@ -7,11 +7,12 @@
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0; height: 100dvh;
+      margin: 0; min-height: 100dvh;
       display: flex; align-items: center; justify-content: center;
       background: radial-gradient(circle at 50% 40%, #1a1040 0%, #03050a 70%);
-      overflow: hidden; font-family: Georgia, serif; color: #eaf9ff;
+      overflow-x: hidden; font-family: Georgia, serif; color: #eaf9ff;
       touch-action: manipulation;
+      padding: 20px;
     }
     .sky {
       position: absolute; inset: 0; pointer-events: none;
@@ -27,6 +28,7 @@
       position: relative; text-align: center; z-index: 2;
       cursor: pointer; user-select: none;
       -webkit-tap-highlight-color: transparent;
+      max-width: 420px;
     }
     .dragon-wrap {
       width: 170px; height: 170px; margin: 0 auto 14px;
@@ -92,10 +94,32 @@
     }
     p {
       font-size: 15px; line-height: 1.6; color: #bfe9f2;
-      margin: 0 auto; max-width: 280px;
+      margin: 0 auto 8px; max-width: 280px;
     }
     .ur { color: #ffd966; font-style: italic; }
     .hint { margin-top: 18px; font-size: 13px; color: #6fb7c4; opacity: 0.8; }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .links a {
+      display: inline-block;
+      padding: 11px 20px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 15px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .links a:hover {
+      transform: translateY(-2px);
+    }
+    .links .blue { background: rgba(0,210,255,0.15); border: 1px solid #00d2ff; color: #9ff7ff; box-shadow: 0 0 18px rgba(0,210,255,0.4); }
+    .links .teal { background: rgba(125,226,209,0.12); border: 1px solid #7de2d1; color: #7de2d1; box-shadow: 0 0 16px rgba(125,226,209,0.3); }
+    .links .gold { background: rgba(255,215,102,0.12); border: 1px solid #ffd966; color: #ffd966; }
+    .links .orange { background: rgba(255,159,67,0.12); border: 1px solid #ff9f43; color: #ffca85; box-shadow: 0 0 16px rgba(255,159,67,0.3); }
   </style>
 </head>
 <body>
@@ -114,10 +138,21 @@
         <div class="d-smile"></div>
       </div>
     </div>
+
     <h1>Лумис</h1>
     <p>Маленький бирюзовый дракончик с жёлтыми рожками. Застенчивый, заботливый. Собирает тёплые моменты и ловит звёздный дождь.</p>
     <p class="ur">Звёзды — вокруг, он их собирает.</p>
-    <div class="hint">Нажми в любом месте — звезда прилетит к Лумису</div><a href="lumis-game-levels.html" style="display:inline-block; margin-top:18px; padding:12px 24px; border-radius:999px; background:rgba(0,210,255,0.15); border:1px solid #00d2ff; color:#9ff7ff; text-decoration:none; font-size:15px; box-shadow:0 0 18px rgba(0,210,255,0.4);">✨ Играть в звёздный дождь</a><a href="lumis-game-hard.html" style="display:inline-block; margin-top:12px; padding:11px 20px; border-radius:999px; background:rgba(125,226,209,0.12); border:1px solid #7de2d1; color:#7de2d1; text-decoration:none; font-size:15px; box-shadow:0 0 16px rgba(125,226,209,0.3);">🐉 Ловец звёзд</a><a href="glava-1.html" style="display:inline-block; margin-top:12px; padding:12px 24px; border-radius:999px; background:rgba(255,215,102,0.12); border:1px solid #ffd966; color:#ffd966; text-decoration:none; font-size:15px;">📖 Читать главу 1</a><a href="glava-2.html" style="display:inline-block; margin-top:12px; padding:12px 24px; border-radius:999px; background:rgba(255,215,102,0.12); border:1px solid #ffd966; color:#ffd966; text-decoration:none; font-size:15px;">📖 Читать главу 2</a><a href="bank-uyuta.html" style="display:inline-block; margin-top:12px; padding:11px 20px; border-radius:999px; background:rgba(255,204,102,0.12); border:1px solid #ffcc66; color:#ffcc66; text-decoration:none; font-size:15px; box-shadow:0 0 16px rgba(255,204,102,0.3);">🫙 Банка Уюта</a>
+    <div class="hint">Нажми в любом месте — звезда прилетит к Лумису</div>
+
+    <div class="links">
+      <a class="blue" href="lumis-game-levels.html">✨ Играть в звёздный дождь</a>
+      <a class="teal" href="lumis-game-hard.html">🐉 Ловец звёзд</a>
+      <a class="gold" href="glava-1.html">📖 Читать главу 1</a>
+      <a class="gold" href="glava-2.html">📖 Читать главу 2</a>
+      <a class="gold" href="bank-uyuta.html">🫙 Банка Уюта</a>
+      <a class="teal" href="room.html">🏠 Комната Лумиса</a>
+      <a class="orange" href="friends.html">🐈 Друзья Лумиса</a>
+    </div>
   </div>
 
   <script>
@@ -155,7 +190,6 @@
       });
       setTimeout(() => s.remove(), 950);
 
-      // Лумис ловит: подпрыгивает и слегка наклоняется к звезде
       dragonWrap.style.animation = 'none';
       dragonWrap.style.transform = 'translateY(-16px) scale(1.08)';
       setTimeout(() => {
@@ -163,7 +197,6 @@
         dragonWrap.style.animation = 'float 3.6s ease-in-out infinite alternate';
       }, 280);
 
-      // искорка в лапках
       const spark = document.createElement('div');
       spark.className = 'star';
       spark.style.left = (cx - 14) + 'px';
