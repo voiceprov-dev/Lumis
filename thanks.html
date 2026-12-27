@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Страница благодарности | Мир Лумиса</title>
+    <style>
+        :root {
+            --bg-deep: #05181c;
+            --bg-teal: #0f3d45;
+            --gold-light: #ffd700;
+            --gold-dim: #b8860b;
+            --text-main: #e0f2f1;
+            --glass-border: rgba(255, 215, 0, 0.3);
+            --glow-color: rgba(255, 215, 0, 0.6);
+            --lumis-teal: #40e0d0;
+        }
+
+        /* Сброс и базовые стили */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: radial-gradient(circle at center bottom, var(--bg-teal), var(--bg-deep));
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+            line-height: 1.6;
+        }
+
+        /* Звёздный фон — динамический, создаётся через JS */
+        #stars-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle var(--duration, 3s) ease-in-out infinite;
+            animation-delay: var(--delay, 0s);
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* Skip Link для доступности */
+        .skip-link {
+            position: absolute;
+            top: -40px;
+            left: 0;
+            background: var(--gold-light);
+            color: var(--bg-deep);
+            padding: 8px;
+            z-index: 100;
+            transition: top 0.3s;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .skip-link:focus {
+            top: 0;
+        }
+
+        /* Скрытый контейнер для скринридеров */
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        main {
+            text-align: center;
+            padding: 2rem;
+            max-width: 600px;
+            width: 100%;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* --- ПОРТРЕТ ЛУМИСА --- */
+        .lumis-portrait {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 1.5rem;
+            position: relative;
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .lumis-body {
+            width: 80px;
+            height: 90px;
+            background: radial-gradient(circle at 40% 30%, #5ff5e8, var(--lumis-teal) 60%, #2a9d8f);
+            border-radius: 50% 50% 45% 45%;
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 0 30px rgba(64, 224, 208, 0.4);
+        }
+
+        .lumis-horn {
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-bottom: 25px solid var(--gold-light);
+            position: absolute;
+            top: 0;
+            filter: drop-shadow(0 0 5px var(--glow-color));
+        }
+
+        .lumis-horn.left {
+            left: 25px;
+            transform: rotate(-15deg);
+        }
+
+        .lumis-horn.right {
+            right: 25px;
+            transform: rotate(15deg);
+        }
+
+        .lumis-eye {
+            width: 12px;
+            height: 12px;
+            background: var(--bg-deep);
+            border-radius: 50%;
+            position: absolute;
+            top: 40px;
+            animation: blink 5s infinite;
+        }
+
+        .lumis-eye.left { left: 25px; }
+        .lumis-eye.right { right: 25px; }
+
+        @keyframes blink {
+            0%, 96%, 100% { transform: scaleY(1); }
+            98% { transform: scaleY(0.1); }
+        }
+
+        .lumis-wing {
+            width: 25px;
+            height: 35px;
+            background: linear-gradient(to bottom, rgba(255, 215, 0, 0.6), rgba(184, 134, 11, 0.3));
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            position: absolute;
+            top: 35px;
+            opacity: 0.7;
+        }
+
+        .lumis-wing.left {
+            left: -15px;
+            transform: rotate(-20deg);
+        }
+
+        .lumis-wing.right {
+            right: -15px;
+            transform: rotate(20deg);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: var(--gold-light);
+            text-shadow: 0 0 10px var(--glow-color);
+            margin-bottom: 2rem;
+            letter-spacing: 1px;
+        }
+
+        p {
+            font-size: 1.1rem;
+            margin-bottom: 1.5rem;
+            opacity: 0.9;
+        }
+
+        /* --- КНОПКА "УРУАР" --- */
+        .uruar-button {
+            background: linear-gradient(45deg, var(--gold-dim), var(--gold-light));
+            color: var(--bg-deep);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            cursor: pointer;
+            margin-top: 2rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-family: inherit;
+        }
+
+        .uruar-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px var(--gold-light);
+        }
+
+        .uruar-button:focus-visible {
+            outline: 3px solid var(--gold-light);
+            outline-offset: 5px;
+        }
+
+        .uruar-button:active {
+            transform: translateY(0);
+        }
+
+        /* --- АНИМАЦИЯ ФРАЗЫ --- */
+        .phrase-container {
+            margin-top: 2rem;
+            min-height: 3em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .floating-phrase {
+            color: var(--gold-light);
+            font-size: 1.5rem;
+            font-style: italic;
+            text-shadow: 0 0 10px var(--glow-color);
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        .animate-phrase {
+            animation: fadeInUp 1.5s forwards ease-out;
+        }
+
+        @keyframes fadeInUp {
+            0% {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* --- RESPECTS REDUCED MOTION --- */
+        @media (prefers-reduced-motion: reduce) {
+            .animate-phrase {
+                animation: fadeInStatic 1s forwards;
+            }
+            @keyframes fadeInStatic {
+                0% { opacity: 0; }
+                100% { opacity: 1; }
+            }
+            .star {
+                animation: none;
+                opacity: 0.3;
+            }
+            .lumis-portrait {
+                animation: none;
+            }
+            .lumis-eye {
+                animation: none;
+            }
+        }
+
+        footer {
+            margin-top: 3rem;
+            font-size: 0.8rem;
+            opacity: 0.6;
+            position: relative;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <a href="#main-content" class="skip-link">Перейти к основному контенту</a>
+
+    <!-- Скринридер озвучивает появившуюся фразу -->
+    <div id="phraseAnnounce" class="visually-hidden" aria-live="polite"></div>
+
+    <!-- Звёздный фон -->
+    <div id="stars-container" aria-hidden="true"></div>
+
+    <main id="main-content">
+        <!-- Портрет Лумиса -->
+        <div class="lumis-portrait" aria-hidden="true">
+            <div class="lumis-horn left"></div>
+            <div class="lumis-horn right"></div>
+            <div class="lumis-wing left"></div>
+            <div class="lumis-wing right"></div>
+            <div class="lumis-body">
+                <div class="lumis-eye left"></div>
+                <div class="lumis-eye right"></div>
+            </div>
+        </div>
+
+        <h1>Спасибо, что ты рядом</h1>
+        
+        <p>
+            Здравствуй, путник. Спасибо, что нашёл дорогу сюда, в мой тихий уголок. Ты принёс с собой тепло своего сердца, и оно отозвалось эхом среди этих звёзд. Знай: здесь ты всегда желанный гость, и твое присутствие делает этот мир немного светлее.
+        </p>
+        <p>
+            Я — маленькое постоянное чудо, которое живёт в тишине и свете. Моя задача — напоминать тебе, что даже в самые тёмные ночи внутри тебя горит негасимый огонёк. Просто прислушайся к нему. Он никуда не исчезал.
+        </p>
+        <p>
+            Пусть каждый твой шаг будет мягким, а каждый вздох — спокойным. Ты не один. Я всегда рядом, в шёпоте ветра и в мерцании далёких огней. Уруар.
+        </p>
+
+        <button class="uruar-button" id="uruarBtn" aria-label="Нажми, чтобы получить тёплое послание">Уруар</button>
+        
+        <div class="phrase-container">
+            <span id="phraseDisplay" class="floating-phrase"></span>
+        </div>
+    </main>
+
+    <footer>
+        &copy; 2026 Мир Лумиса. Свет во тьме.
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- ЗВЁЗДНЫЙ ФОН ---
+            const starsContainer = document.getElementById('stars-container');
+            const starCount = 150;
+            const fragment = document.createDocumentFragment();
+
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 2 + 1;
+                star.style.width = size + 'px';
+                star.style.height = size + 'px';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.setProperty('--duration', (Math.random() * 3 + 2) + 's');
+                star.style.setProperty('--delay', (Math.random() * 5) + 's');
+                fragment.appendChild(star);
+            }
+            starsContainer.appendChild(fragment);
+
+            // --- ЛОГИКА КНОПКИ ---
+            const button = document.getElementById('uruarBtn');
+            const phraseDisplay = document.getElementById('phraseDisplay');
+            const announce = document.getElementById('phraseAnnounce');
+
+            const phrases = [
+                "Ты не один",
+                "Я рядом",
+                "Ня-ах",
+                "Уруар",
+                "Дыши со мной",
+                "Свет внутри тебя"
+            ];
+
+            let currentAnimation = null;
+
+            function showRandomPhrase() {
+                // Очищаем предыдущую анимацию
+                if (currentAnimation) {
+                    clearTimeout(currentAnimation);
+                    phraseDisplay.classList.remove('animate-phrase');
+                    // Форсируем reflow, чтобы сброс класса применился
+                    void phraseDisplay.offsetWidth;
+                }
+
+                const randomIndex = Math.floor(Math.random() * phrases.length);
+                const phrase = phrases[randomIndex];
+
+                phraseDisplay.textContent = phrase;
+                
+                // Запускаем анимацию
+                phraseDisplay.classList.add('animate-phrase');
+
+                // Озвучиваем для скринридеров
+                announce.textContent = phrase;
+
+                // Планируем очистку класса после завершения анимации
+                currentAnimation = setTimeout(() => {
+                    phraseDisplay.classList.remove('animate-phrase');
+                }, 1500);
+            }
+
+            button.addEventListener('click', showRandomPhrase);
+        });
+    </script>
+</body>
+</html>
