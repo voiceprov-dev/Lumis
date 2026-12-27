@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Звёздная карта Лумиса</title>
+<style>
+  :root {
+    --gold: #ffd700;
+    --gold-dim: rgba(255, 215, 0, 0.2);
+    --teal: #40e0d0;
+    --text-main: #e0f2f1;
+    --glow: rgba(255, 215, 0, 0.6);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: radial-gradient(circle at 50% 40%, #1a1040 0%, #03050a 70%);
+    color: var(--gold);
+    font-family: 'Georgia', serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+    padding: 1rem;
+  }
+
+  .skip-link {
+    position: absolute;
+    top: calc(-2 * 100%); left: 0;
+    background: var(--gold);
+    color: #03050a;
+    padding: 8px;
+    z-index: 100;
+    text-decoration: none;
+    font-weight: bold;
+  }
+  .skip-link:focus {
+    position: fixed;
+    top: 0;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px; height: 1px;
+    margin: -1px; padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .stars {
+    position: fixed; inset: 0; pointer-events: none;
+    background-image:
+      radial-gradient(1.5px 1.5px at 20% 30%, #ffd966, transparent),
+      radial-gradient(1px 1px at 70% 20%, #9ff, transparent),
+      radial-gradient(2px 2px at 40% 80%, #ffd966, transparent),
+      radial-gradient(1.5px 1.5px at 85% 60%, #ffd966, transparent),
+      radial-gradient(1px 1px at 15% 70%, #9ff, transparent),
+      radial-gradient(1px 1px at 60% 45%, #fff, transparent);
+    opacity: 0.8;
+    animation: twinkleStars 4s infinite alternate ease-in-out;
+  }
+
+  @keyframes twinkleStars {
+    0% { opacity: 0.6; }
+    100% { opacity: 0.9; }
+  }
+
+  .intro {
+    text-align: center;
+    margin-bottom: 1.2rem;
+    position: relative;
+    z-index: 10;
+  }
+
+  h1 {
+    font-size: clamp(1.6rem, 6vw, 2.5rem);
+    text-shadow: 0 0 12px var(--glow);
+    letter-spacing: 1px;
+  }
+
+  .intro p {
+    font-size: 1rem;
+    color: var(--text-main);
+    opacity: 0.85;
+    margin-top: 0.4rem;
+  }
+
+  .map-container {
+    position: relative;
+    width: min(92vw, 800px);
+    height: min(62vh, 560px);
+    background: radial-gradient(circle at center, #1a1f2e 0%, #0b0e14 70%);
+    border-radius: 30px;
+    border: 1px solid var(--gold-dim);
+    box-shadow: 0 0 60px rgba(64, 224, 208, 0.15);
+    overflow: hidden;
+    z-index: 10;
+  }
+
+  .lines {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .lines line {
+    stroke: url(#lineGrad);
+    stroke-width: 1.2;
+    stroke-dasharray: 400;
+    stroke-dashoffset: 400;
+    animation: drawLine 1.4s forwards ease-out;
+    opacity: 0.7;
+  }
+
+  @keyframes drawLine {
+    from { stroke-dashoffset: 400; opacity: 0; }
+    to   { stroke-dashoffset: 0;   opacity: 0.7; }
+  }
+
+  .point {
+    position: absolute;
+    width: 14px; height: 14px;
+    background-color: var(--teal);
+    border: none;
+    border-radius: 50%;
+    box-shadow: 0 0 15px var(--teal);
+    cursor: pointer;
+    transition: transform 0.3s, box-shadow 0.3s, opacity 0.8s;
+    transform: translate(-50%, -50%);
+    padding: 0;
+    z-index: 10;
+    animation: floatPoint 5s ease-in-out infinite;
+  }
+
+  @keyframes floatPoint {
+    0%, 100% { margin-top: 0; }
+    50% { margin-top: -5px; }
+  }
+
+  .point:hover, .point:focus-visible {
+    transform: translate(-50%, -50%) scale(1.5);
+    box-shadow: 0 0 25px #fff;
+  }
+
+  .point:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 4px;
+  }
+
+  .label {
+    position: absolute;
+    top: 20px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    color: var(--text-main);
+    text-shadow: 0 0 6px #000;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: color 0.3s;
+  }
+
+  .point:hover .label,
+  .point:focus-visible .label {
+    color: var(--gold);
+  }
+
+  #lumis {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 22px; height: 22px;
+    background: var(--gold);
+    border-radius: 50%;
+    box-shadow: 0 0 25px var(--gold), 0 0 50px rgba(255,215,0,0.4);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 9;
+    animation: pulseCenter 3s infinite ease-in-out;
+  }
+
+  @keyframes pulseCenter {
+    0%, 100% {
+      box-shadow: 0 0 25px var(--gold), 0 0 50px rgba(255,215,0,0.4);
+      transform: translate(-50%, -50%) scale(1);
+    }
+    50% {
+      box-shadow: 0 0 35px var(--gold), 0 0 70px rgba(255,215,0,0.6);
+      transform: translate(-50%, -50%) scale(1.1);
+    }
+  }
+
+  .hint {
+    margin-top: 1.2rem;
+    font-size: 0.85rem;
+    color: var(--text-main);
+    opacity: 0.6;
+    text-align: center;
+    position: relative;
+    z-index: 10;
+  }
+
+  footer {
+    margin-top: 1rem;
+    font-size: 0.8rem;
+    opacity: 0.6;
+    position: relative;
+    z-index: 10;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stars, .point, #lumis { animation: none; }
+    .lines line {
+      animation: none;
+      stroke-dashoffset: 0;
+      opacity: 0.5;
+    }
+  }
+</style>
+</head>
+<body>
+
+<a href="#map" class="skip-link">Перейти к карте</a>
+<div class="stars" aria-hidden="true"></div>
+
+<div class="intro">
+  <h1>Звёздная карта Лумиса</h1>
+  <p>Каждая звезда — уголок моего мира. Коснись — и я проведу тебя.</p>
+</div>
+
+<nav class="map-container" id="map" aria-label="Карта мира Лумиса">
+  <svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="lineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#ffd700" stop-opacity="0.7"/>
+        <stop offset="100%" stop-color="#40e0d0" stop-opacity="0.3"/>
+      </linearGradient>
+    </defs>
+    <line x1="50" y1="50" x2="25" y2="25"/>
+    <line x1="50" y1="50" x2="75" y2="25"/>
+    <line x1="50" y1="50" x2="88" y2="50"/>
+    <line x1="50" y1="50" x2="75" y2="75"/>
+    <line x1="50" y1="50" x2="50" y2="88"/>
+    <line x1="50" y1="50" x2="25" y2="75"/>
+    <line x1="50" y1="50" x2="12" y2="50"/>
+  </svg>
+
+  <span id="lumis" aria-hidden="true"></span>
+
+  <!-- Комната -->
+  <a class="point" href="room.html" style="top: 25%; left: 25%;" aria-label="Комната Лумиса">
+    <span class="label" aria-hidden="true">Комната</span>
+  </a>
+
+  <!-- Банка Уюта -->
+  <a class="point" href="bank-uyuta.html" style="top: 25%; left: 75%;" aria-label="Банка Уюта">
+    <span class="label" aria-hidden="true">Банка Уюта</span>
+  </a>
+
+  <!-- Друзья -->
+  <a class="point" href="friends.html" style="top: 50%; left: 88%;" aria-label="Друзья Лумиса">
+    <span class="label" aria-hidden="true">Друзья</span>
+  </a>
+
+  <!-- Сказки -->
+  <a class="point" href="glava-1.html" style="top: 75%; left: 75%;" aria-label="Сказки Лумиса">
+    <span class="label" aria-hidden="true">Сказки</span>
+  </a>
+
+  <!-- Игры -->
+  <a class="point" href="lumis-game-levels.html" style="top: 88%; left: 50%;" aria-label="Игры Лумиса">
+    <span class="label" aria-hidden="true">Игры</span>
+  </a>
+
+  <!-- Кнопка Уюта -->
+  <a class="point" href="comfort-button.html" style="top: 75%; left: 25%;" aria-label="Кнопка Уюта">
+    <span class="label" aria-hidden="true">Кнопка Уюта</span>
+  </a>
+
+  <!-- Стикеры -->
+  <a class="point" href="lumis_stickers.html" style="top: 50%; left: 12%;" aria-label="Стикер-пак Лумиса">
+    <span class="label" aria-hidden="true">Стикеры</span>
+  </a>
+
+  <!-- Благодарность -->
+  <a class="point" href="lumis_thanks.html" style="top: 12%; left: 50%;" aria-label="Страница благодарности">
+    <span class="label" aria-hidden="true">Спасибо</span>
+  </a>
+
+  <!-- Письмо от Сени -->
+  <a class="point" href="senya_letter.html" style="top: 50%; left: 25%;" aria-label="Письмо от Сени">
+    <span class="label" aria-hidden="true">Сеня</span>
+  </a>
+</nav>
+
+<p class="hint">Звёзды ведут к страницам мира. Лумис в центре — ты всегда можешь вернуться сюда.</p>
+<footer>© 2026 Мир Лумиса. Свет во тьме.</footer>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const points = document.querySelectorAll('.point');
+    points.forEach((point, i) => {
+      point.style.opacity = '0';
+      setTimeout(() => { point.style.opacity = '1'; }, 600 + i * 250);
+    });
+  });
+</script>
+</body>
+</html>
