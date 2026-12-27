@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Стена Тёплых Фраз | Мир Лумиса</title>
+    <style>
+        :root {
+            --bg-deep: #05181c;
+            --bg-teal: #0f3d45;
+            --gold-light: #ffd700;
+            --text-main: #e0f2f1;
+            --glass-border: rgba(255, 215, 0, 0.3);
+
+            /* Палитра для стикеров */
+            --sticker-1: #40e0d0; /* Бирюзовый */
+            --sticker-2: #b8860b; /* Тёмное золото */
+            --sticker-3: #e6b450; /* Охра/Огонь */
+            --sticker-4: #2a9d8f; /* Глубокий бирюзовый */
+            --sticker-5: #ffd966; /* Светлое золото */
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: radial-gradient(circle at center bottom, var(--bg-teal), var(--bg-deep));
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Звёздный фон */
+        .stars {
+            position: fixed; inset: 0; pointer-events: none; z-index: -1;
+            background-image: radial-gradient(white 1px, transparent 1px);
+            background-size: 50px 50px; opacity: 0.1;
+        }
+
+        h1 {
+            font-size: 2.5rem; color: var(--gold-light);
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+            margin-bottom: 2rem; letter-spacing: 1px;
+            text-align: center;
+        }
+
+        /* --- ФОРМА ДОБАВЛЕНИЯ --- */
+        .add-form {
+            display: flex; gap: 10px; width: 100%; max-width: 600px;
+            margin-bottom: 3rem; flex-wrap: wrap; justify-content: center;
+        }
+
+        input[type="text"] {
+            flex: 1; min-width: 200px; padding: 12px 20px;
+            border-radius: 25px; border: 2px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.05); color: white;
+            font-family: inherit; font-size: 1rem; outline: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--gold-light);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+        }
+
+        button.add-btn {
+            padding: 12px 30px; border-radius: 25px; border: none;
+            background: linear-gradient(135deg, var(--sticker-2), var(--gold-light));
+            color: var(--bg-deep); font-weight: bold; font-size: 1rem;
+            cursor: pointer; font-family: inherit;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button.add-btn:hover { transform: translateY(-2px); box-shadow: 0 0 20px var(--gold-light); }
+        button.add-btn:active { transform: translateY(0); }
+        button.add-btn:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+
+        /* --- СТЕНА СТИКЕРОВ --- */
+        .wall-container {
+            width: 100%; max-width: 1000px;
+            min-height: 400px; position: relative;
+            display: flex; flex-wrap: wrap; gap: 20px;
+            justify-content: center; align-content: flex-start;
+            padding: 20px;
+        }
+
+        /* Пустое состояние */
+        .empty-state {
+            width: 100%; text-align: center; padding: 4rem 2rem;
+            color: rgba(224, 242, 241, 0.5); font-style: italic; font-size: 1.2rem;
+            border: 2px dashed rgba(255, 215, 0, 0.2); border-radius: 20px;
+        }
+
+        /* Карточка-стикер */
+        .sticker-card {
+            width: 180px; min-height: 120px; padding: 20px;
+            border-radius: 5px; position: relative;
+            box-shadow: 3px 3px 10px rgba(0,0,0,0.3);
+            color: var(--bg-deep); font-size: 1rem; line-height: 1.4;
+            word-break: break-word;
+            transform: rotate(var(--rot, 0deg));
+            transition: transform 0.2s;
+            animation: pop 0.35s ease-out;
+            /* Эффект скотча сверху */
+            background-image: linear-gradient(to bottom, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 15%);
+        }
+
+        .sticker-card:hover {
+            transform: rotate(var(--rot, 0deg)) scale(1.05);
+            z-index: 10;
+        }
+
+        /* Мягкое появление стикера */
+        @keyframes pop {
+            from { transform: rotate(var(--rot, 0deg)) scale(0.6); opacity: 0; }
+            to   { transform: rotate(var(--rot, 0deg)) scale(1); opacity: 1; }
+        }
+
+        /* Кнопка удаления */
+        .delete-btn {
+            position: absolute; top: -8px; right: -8px;
+            width: 24px; height: 24px; border-radius: 50%;
+            background: var(--bg-deep); color: var(--gold-light);
+            border: 2px solid var(--gold-light); cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: bold; opacity: 0;
+            transition: opacity 0.2s, transform 0.2s, background 0.2s;
+        }
+
+        .sticker-card:hover .delete-btn { opacity: 1; }
+        .delete-btn:hover { transform: scale(1.2); background: #c41e3a; color: white; border-color: #c41e3a; }
+        .delete-btn:focus-visible { opacity: 1; outline: 2px solid white; outline-offset: 2px; }
+
+        /* На сенсорных экранах наведения нет — кнопка удаления видна всегда */
+        @media (hover: none) {
+            .delete-btn { opacity: 1; }
+        }
+
+        /* Доступность */
+        @media (prefers-reduced-motion: reduce) {
+            .sticker-card { animation: none; }
+            .sticker-card, .delete-btn, button.add-btn, input[type="text"] { transition: none; }
+            .sticker-card:hover { transform: rotate(var(--rot, 0deg)); }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars"></div>
+
+    <h1>Стена Тёплых Фраз</h1>
+
+    <form class="add-form" id="addForm">
+        <input type="text" id="phraseInput" placeholder="Напиши что-то тёплое..." required maxlength="100" aria-label="Текст тёплой фразы">
+        <button type="submit" class="add-btn">Прикрепить</button>
+    </form>
+
+    <div class="wall-container" id="wall" role="region" aria-label="Стена с прикреплёнными фразами">
+        <!-- Стикеры будут здесь -->
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('addForm');
+            const input = document.getElementById('phraseInput');
+            const wall = document.getElementById('wall');
+
+            const STORAGE_KEY = 'lumis_warm_wall';
+            // Палитра для случайного выбора
+            const colors = ['var(--sticker-1)', 'var(--sticker-2)', 'var(--sticker-3)', 'var(--sticker-4)', 'var(--sticker-5)'];
+
+            const randomColor = () => colors[Math.floor(Math.random() * colors.length)];
+            const randomRotate = () => Math.floor(Math.random() * 11) - 5; // от -5 до +5 градусов
+
+            // Загрузка стикеров из localStorage
+            let stickers = [];
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                if (Array.isArray(saved)) stickers = saved;
+            } catch (e) { stickers = []; }
+
+            // Каждому стикеру при создании закрепляются цвет и наклон:
+            // если их нет в сохранённых данных (например, со старой версии),
+            // присваиваем один раз и дальше не трогаем при перерисовках.
+            stickers = stickers.map(item => {
+                const base = (item && typeof item === 'object') ? item : { text: String(item) };
+                return {
+                    text: String(base.text),
+                    date: base.date || new Date().toISOString(),
+                    color: base.color || randomColor(),
+                    rot: typeof base.rot === 'number' ? base.rot : randomRotate()
+                };
+            });
+
+            function renderWall() {
+                wall.innerHTML = '';
+
+                if (stickers.length === 0) {
+                    wall.innerHTML = '<div class="empty-state">Стена пуста. Прикрепи первое тёплое слово.</div>';
+                    return;
+                }
+
+                stickers.forEach((item, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'sticker-card';
+
+                    // Цвет и наклон — постоянные свойства стикера, а не случайные при каждой отрисовке
+                    card.style.backgroundColor = item.color;
+                    card.style.setProperty('--rot', item.rot + 'deg');
+                    card.textContent = item.text;
+
+                    // Кнопка удаления
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'delete-btn';
+                    delBtn.innerHTML = '&times;';
+                    delBtn.setAttribute('aria-label', `Удалить фразу: ${item.text}`);
+                    delBtn.onclick = () => removeSticker(index);
+
+                    card.appendChild(delBtn);
+                    wall.appendChild(card);
+                });
+            }
+
+            function addSticker(text) {
+                stickers.push({ text, date: new Date().toISOString(), color: randomColor(), rot: randomRotate() });
+                saveAndRender();
+            }
+
+            function removeSticker(index) {
+                stickers.splice(index, 1);
+                saveAndRender();
+            }
+
+            function saveAndRender() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(stickers));
+                } catch (e) { console.warn('Не удалось сохранить в localStorage'); }
+                renderWall();
+            }
+
+            // Обработка формы
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const text = input.value.trim();
+                if (text) {
+                    addSticker(text);
+                    input.value = '';
+                    input.focus();
+                }
+            });
+
+            // Первичная отрисовка
+            renderWall();
+        });
+    </script>
+</body>
+</html>
