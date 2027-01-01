@@ -218,5 +218,107 @@
 
     document.addEventListener('pointerdown', catchStar);
   </script>
+<section id="warm-moments" style="max-width:680px;margin:48px auto 24px;padding:0 20px;color:#d7e9ff;font-family:'Segoe UI',system-ui,sans-serif;position:relative;">
+  <h2 style="font-size:20px;color:#7ee8fa;margin-bottom:8px;">✨ Тёплые моменты</h2>
+  <p style="color:#9cb8d9;font-size:14px;margin-top:0;">
+    Напиши фразу, которую Лумис мог бы поймать. Она превратится в звёздочку и останется в его созвездии.
+  </p>
+
+  <textarea id="warmInput" rows="3" placeholder="Например: «Звёзды падают тихо, если рядом кто-то дышит»…"
+    style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1px solid rgba(0,210,255,0.35);background:rgba(0,210,255,0.06);color:#d7e9ff;font-size:15px;resize:vertical;outline:none;"></textarea>
+
+  <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;">
+    <button id="warmAdd" style="padding:10px 18px;border-radius:20px;border:1px solid #7ee8fa;background:rgba(126,232,250,0.12);color:#7ee8fa;font-size:15px;cursor:pointer;">Подарить Лумису ✨</button>
+    <button id="warmClear" style="padding:10px 16px;border-radius:20px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:#9cb8d9;font-size:14px;cursor:pointer;">Очистить всё</button>
+  </div>
+
+  <p id="warmStatus" style="font-size:13px;color:#7ee8fa;min-height:18px;margin:12px 0 0;"></p>
+
+  <h3 style="font-size:16px;color:#9cb8d9;margin:24px 0 8px;font-weight:500;">Созвездие тёплых моментов</h3>
+  <ul id="warmList" style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;"></ul>
+</section>
+
+<style>
+@keyframes warmStarFly {
+  0% { transform: translate(0,0) scale(1); opacity: 1; }
+  100% { transform: translate(0,-180px) scale(0.2); opacity: 0; }
+}
+@keyframes warmAppear {
+  0% { transform: translateY(8px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+</style>
+
+<script>
+(function(){
+  const KEY = 'lumis_warm_moments';
+  const input = document.getElementById('warmInput');
+  const addBtn = document.getElementById('warmAdd');
+  const clearBtn = document.getElementById('warmClear');
+  const list = document.getElementById('warmList');
+  const status = document.getElementById('warmStatus');
+
+  function load(){
+    try { return JSON.parse(localStorage.getItem(KEY) || '[]'); }
+    catch(e){ return []; }
+  }
+  function save(items){
+    try { localStorage.setItem(KEY, JSON.stringify(items)); } catch(e){}
+  }
+  function render(){
+    const items = load();
+    list.innerHTML = '';
+    if (!items.length) {
+      const li = document.createElement('li');
+      li.textContent = 'Пока здесь тихо. Первая звёздочка — твоя.';
+      li.style.color = '#6f8fb3';
+      li.style.fontSize = '14px';
+      list.appendChild(li);
+      return;
+    }
+    items.forEach(item => {
+      const li = document.createElement('li');
+      li.style.cssText = 'background:rgba(0,210,255,0.06);border:1px solid rgba(0,210,255,0.22);border-radius:14px;padding:12px 14px;line-height:1.55;animation:warmAppear .6s ease;';
+      li.textContent = item.text;
+      list.appendChild(li);
+    });
+  }
+  function flyStar(text){
+    const star = document.createElement('div');
+    star.textContent = '✨';
+    star.style.cssText = `
+      position:fixed; left:50%; top:60%; transform:translate(-50%,0);
+      font-size:22px; color:#7ee8fa; text-shadow:0 0 12px #7ee8fa;
+      pointer-events:none; z-index:9999; animation:warmStarFly 1.2s ease forwards;
+    `;
+    document.body.appendChild(star);
+    setTimeout(() => star.remove(), 1300);
+
+    status.textContent = `Лумис поймал звёздочку: «${text.slice(0, 40)}${text.length>40?'…':''}»`;
+    setTimeout(() => { status.textContent = ''; }, 4000);
+  }
+
+  addBtn.addEventListener('click', () => {
+    const text = input.value.trim();
+    if (!text) return;
+    flyStar(text);
+    const items = load();
+    items.unshift({ text, at: Date.now() });
+    save(items);
+    input.value = '';
+    setTimeout(render, 500);
+  });
+
+  clearBtn.addEventListener('click', () => {
+    if (!confirm('Убрать все тёплые моменты?')) return;
+    save([]);
+    render();
+    status.textContent = 'Созвездие очищено.';
+    setTimeout(() => { status.textContent = ''; }, 2500);
+  });
+
+  render();
+})();
+</script>
 </body>
 </html>
